@@ -7,7 +7,9 @@ from django.db import transaction
 from django.core.exceptions import ValidationError
 from django.utils.html import format_html
 
-from .models import Order, OrderItem, CustomizationRequest
+from .models import Order, OrderItem, CustomizationRequest, ServiceBooking
+from django.http import FileResponse, Http404
+from django.urls import path, reverse
 
 
 class NormalOrderAdminForm(forms.ModelForm):
@@ -514,3 +516,162 @@ class CustomizationRequestAdmin(admin.ModelAdmin):
     reference_image_preview.short_description = (
         "Reference Image Preview"
     )
+class ServiceBookingAdminForm(forms.ModelForm):
+
+    class Meta:
+        model = ServiceBooking
+        fields = '__all__'
+        widgets = {
+            'reference_image': forms.FileInput(
+                attrs={'accept': 'image/*'}
+            ),
+        }
+
+
+@admin.register(ServiceBooking)
+class ServiceBookingAdmin(admin.ModelAdmin):
+
+    form = ServiceBookingAdminForm
+
+    list_display = (
+        'id',
+        'service',
+        'customer_name',
+        'phone',
+        'event_date',
+        'event_time',
+        'final_price',
+        'status',
+        'payment_status',
+        'created_at',
+    )
+
+    list_filter = (
+        'status',
+        'payment_status',
+        'service',
+        'event_date',
+        'created_at',
+    )
+
+    search_fields = (
+        'customer_name',
+        'phone',
+        'service__name',
+        'event_location',
+        'special_requirements',
+    )
+
+    readonly_fields = (
+        'created_at',
+        'updated_at',
+        'reference_image_link',
+    )
+
+    list_select_related = ('service',)
+
+    list_per_page = 25
+
+    ordering = ('-created_at',)
+
+    fieldsets = (
+        ('Service Information', {
+            'fields': (
+                'service',
+                'status',
+            )
+        }),
+
+        ('Customer Information', {
+            'fields': (
+                'customer_name',
+                'phone',
+            )
+        }),
+
+        ('Event Information', {
+            'fields': (
+                'event_date',
+                'event_time',
+                'event_location',
+                'special_requirements',
+            )
+        }),
+
+        ('Reference Image', {
+            'fields': (
+                'reference_image',
+                'reference_image_link',
+            )
+        }),
+
+        ('Pricing & Payment', {
+            'fields': (
+                'estimated_budget',
+                'final_price',
+                'payment_status',
+            )
+        }),
+
+        ('Admin Management', {
+            'fields': (
+                'admin_notes',
+                'created_at',
+                'updated_at',
+            )
+        }),
+    )
+
+    def get_urls(self):
+
+        custom_urls = [
+            path(
+                '<int:object_id>/reference/',
+                self.admin_site.admin_view(
+                    self.download_reference
+                ),
+                name='orders_servicebooking_reference',
+            ),
+        ]
+
+        return custom_urls + super().get_urls()
+
+    def download_reference(self, request, object_id):
+
+        obj = self.get_object(request, str(object_id))
+
+        if (
+            obj is None
+            or not self.has_view_or_change_permission(
+                request, obj
+            )
+            or not obj.reference_image
+        ):
+            raise Http404
+
+        try:
+            return FileResponse(
+                obj.reference_image.open('rb'),
+                as_attachment=True,
+                filename=obj.reference_image.name.rsplit('/', 1)[-1]
+            )
+
+        except FileNotFoundError:
+            raise Http404
+
+    @admin.display(description='Reference Image')
+    def reference_image_link(self, obj):
+
+        if obj and obj.pk and obj.reference_image:
+
+            url = reverse(
+                f'{self.admin_site.name}:orders_servicebooking_reference',
+                args=[obj.pk]
+            )
+
+            return format_html(
+                '<a href="{}">Download Reference Image</a>',
+                url
+            )
+
+        return "No image uploaded"

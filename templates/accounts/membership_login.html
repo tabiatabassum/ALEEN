@@ -1,0 +1,216 @@
+{% extends 'base.html' %}
+
+{% block title %}Membership Login — Aleen{% endblock %}
+
+{% block content %}
+
+<section class="min-h-[75vh] flex items-center justify-center px-6 py-16">
+
+    <div class="w-full max-w-md bg-white/90 border border-[#E3D6BF] rounded-3xl shadow-sm p-8 md:p-10">
+
+        <!-- Membership Header -->
+        <div class="text-center mb-8">
+
+            <div class="w-16 h-16 mx-auto mb-5 rounded-full bg-[#F8F1ED] flex items-center justify-center text-[#933B5B] text-3xl">
+                ♡
+            </div>
+
+            <p class="text-[11px] uppercase tracking-[0.25em] text-[#9F9679] mb-3">
+                Aleen Exclusive Membership
+            </p>
+
+            <h1 class="font-serif-display text-4xl text-[#933B5B]">
+                {% if is_member %}
+                    Welcome Back
+                {% else %}
+                    Membership Login
+                {% endif %}
+            </h1>
+
+            <p class="text-sm text-[#2D2427]/65 mt-3 leading-relaxed">
+                Enjoy exclusive member prices and special privileges with Aleen.
+            </p>
+
+        </div>
+
+        {% if is_member %}
+
+        <!-- Logged-in Member -->
+        <div class="text-center">
+
+            <p class="font-serif-display text-2xl text-[#933B5B]">
+                {{ request.user.first_name|default:request.user.username }}
+            </p>
+
+            <p class="text-sm text-[#2D2427]/60 mt-2">
+                {{ request.user.email }}
+            </p>
+
+            <div class="mt-5 p-3 rounded-xl bg-green-50 border border-green-200 text-green-700 text-sm">
+                ✦ Active Aleen Member
+            </div>
+
+            <a href="{% url 'shop' %}"
+               class="block w-full mt-6 py-3.5 rounded-full bg-[#933B5B] text-white text-xs uppercase tracking-widest hover:bg-[#B5728A] transition">
+
+                Explore Member Prices
+
+            </a>
+
+            <form method="POST"
+                  action="{% url 'membership_logout' %}"
+                  class="mt-4">
+
+                {% csrf_token %}
+
+                <button type="submit"
+                        class="w-full py-3 rounded-full border border-[#933B5B] text-[#933B5B] text-xs uppercase tracking-widest hover:bg-[#F8F1ED] transition">
+
+                    Logout
+
+                </button>
+
+            </form>
+
+        </div>
+
+        {% else %}
+
+        <!-- Login Error -->
+        {% if error_message %}
+
+        <div class="mb-5 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">
+
+            {{ error_message }}
+
+        </div>
+
+        {% endif %}
+
+        <!-- Membership Login Form -->
+        <form method="POST" class="space-y-5">
+
+            {% csrf_token %}
+
+            <div>
+
+                <label for="email"
+                       class="block text-xs font-semibold text-[#2D2427] mb-2">
+
+                    Email Address
+
+                </label>
+
+                <input type="email"
+                       id="email"
+                       name="email"
+                       value="{{ email }}"
+                       placeholder="Enter your email"
+                       autocomplete="email"
+                       required
+                       class="w-full px-4 py-3 rounded-xl bg-[#FAF7F2] border border-[#E3D6BF] text-sm outline-none focus:border-[#933B5B]">
+
+            </div>
+
+            <div>
+
+                <label for="password"
+                       class="block text-xs font-semibold text-[#2D2427] mb-2">
+
+                    Password
+
+                </label>
+
+                <div class="relative">
+
+                    <input type="password"
+                           id="password"
+                           name="password"
+                           placeholder="Enter your password"
+                           autocomplete="current-password"
+                           required
+                           class="w-full px-4 pr-16 py-3 rounded-xl bg-[#FAF7F2] border border-[#E3D6BF] text-sm outline-none focus:border-[#933B5B]">
+
+                    <button type="button"
+                            id="toggle-password"
+                            onclick="togglePassword()"
+                            class="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-[#933B5B]">
+
+                        Show
+
+                    </button>
+
+                </div>
+
+            </div>
+
+            <button type="submit"
+                    class="w-full py-3.5 rounded-full bg-[#933B5B] text-white text-xs uppercase tracking-[0.18em] font-semibold hover:bg-[#B5728A] transition">
+
+                Membership Login
+
+            </button>
+
+        </form>
+
+        <!-- Membership Benefits -->
+        <div class="mt-7 bg-[#F8F1ED] border border-[#E3D6BF] rounded-2xl p-5">
+
+            <h2 class="font-serif-display text-xl text-[#933B5B] mb-3">
+                Your Member Privileges
+            </h2>
+
+            <div class="space-y-2 text-xs text-[#2D2427]/75">
+
+                <p>✦ Exclusive membership prices</p>
+                <p>✦ Additional discounts on eligible products</p>
+                <p>✦ A special shopping experience with Aleen</p>
+
+            </div>
+
+        </div>
+
+        <p class="mt-6 text-center text-xs text-[#2D2427]/60 leading-relaxed">
+
+            This login is exclusively for registered Aleen members.
+            Please contact Aleen for membership information.
+
+        </p>
+
+        {% endif %}
+
+        <div class="text-center mt-6">
+
+            <a href="/"
+               class="text-xs text-[#933B5B] hover:underline">
+
+                ← Back to Homepage
+
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+
+<script>
+
+    function togglePassword() {
+
+        const password = document.getElementById('password');
+        const button = document.getElementById('toggle-password');
+
+        if (password.type === 'password') {
+            password.type = 'text';
+            button.textContent = 'Hide';
+        } else {
+            password.type = 'password';
+            button.textContent = 'Show';
+        }
+
+    }
+
+</script>
+
+{% endblock %}

@@ -1,10 +1,11 @@
-
 import json
 import calendar
-from datetime import timedelta
+from datetime import timedelta, datetime, date
 from urllib.parse import urlencode
 from decimal import Decimal, InvalidOperation
 
+from django.contrib.auth import get_user_model
+from django.contrib.auth.decorators import user_passes_test
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse, Http404
 from django.core import signing
@@ -24,7 +25,15 @@ from django.db.models.functions import Coalesce, ExtractMonth
 
 from products.models import Product
 from core.models import Coupon, SiteSettings
-from .models import Order, OrderItem, CustomizationRequest
+from .models import (
+    Order,
+    OrderItem,
+    CustomizationRequest,
+    ServiceBooking,
+    BusinessExpense
+)
+from django import forms
+from django.views.decorators.http import require_http_methods
 from .cart import Cart
 
 
@@ -56,6 +65,12 @@ def cart_add(request):
         id=product_id,
         is_available=True
     )
+
+    if product.is_booking_service:
+        return JsonResponse(
+            {'error': 'This service requires a booking request.'},
+            status=400
+        )
 
     if not product.is_in_stock:
         return JsonResponse(
@@ -97,6 +112,14 @@ def cart_update(request):
             is_available=True
         )
 
+        if product.is_booking_service:
+            cart.remove(product.id)
+
+            return JsonResponse(
+                {'error': 'This service requires a booking request.'},
+                status=400
+            )
+
         cart.update(product, quantity)
 
     return JsonResponse(cart.to_json())
@@ -133,7 +156,11 @@ def checkout(request):
         else Decimal('80.00')
     )
 
-    subtotal = cart.get_total_price()
+    subtotal = sum(
+        (item['subtotal'] for item in items),
+        Decimal('0.00')
+    )
+
     error_message = ''
 
     if request.method == 'POST':
@@ -246,6 +273,11 @@ def checkout(request):
                                 .get(id=item['product'].id)
                             )
 
+                            if product.is_booking_service:
+                                raise ValueError(
+                                    f"{product.name} requires a booking request."
+                                )
+
                             if not product.is_available:
 
                                 raise ValueError(
@@ -259,6 +291,11 @@ def checkout(request):
                                 raise ValueError(
                                     f"Only {product.stock_qty} "
                                     f"unit(s) of {product.name} are available."
+                                )
+
+                            if product.get_customer_price(cart.is_member) != item['price']:
+                                raise ValueError(
+                                    'Product price has changed. Please refresh and try again.'
                                 )
 
                             locked_products[product.id] = product
@@ -315,7 +352,7 @@ def checkout(request):
                                 order=order,
                                 product=product,
                                 quantity=quantity,
-                                unit_price=product.current_price,
+                                unit_price=product.get_customer_price(cart.is_member),
                                 unit_cost=product.cost_price,
                             )
 
@@ -439,48 +476,59 @@ def order_success(request, order_id):
 # PRIVATE STAFF PORTAL: LOGIN & LOGOUT
 # ==========================================
 
+def is_aleen_admin(user):
+    return (
+        user.is_authenticated
+        and user.is_active
+        and user.is_staff
+        and user.is_superuser
+    )
+
+
+@never_cache
+@require_http_methods(['GET', 'POST'])
 def staff_login(request):
 
-    if request.user.is_authenticated and request.user.is_staff:
-
+    if is_aleen_admin(request.user):
         return redirect('store_pos')
 
     error = ''
 
     if request.method == 'POST':
 
-        username = request.POST.get(
-            'username', ''
-        ).strip()
+        email = request.POST.get('email', '').strip()
+        password = request.POST.get('password', '')
 
-        password = request.POST.get(
-            'password', ''
-        )
+        User = get_user_model()
+        user = None
 
-        user = authenticate(
-            request,
-            username=username,
-            password=password
-        )
+        if email and password:
 
-        if user is not None and user.is_active and user.is_staff:
+            matching_users = list(
+                User.objects.filter(email__iexact=email)[:2]
+            )
+
+            if len(matching_users) == 1:
+
+                user = authenticate(
+                    request,
+                    username=matching_users[0].get_username(),
+                    password=password
+                )
+
+        if user is not None and is_aleen_admin(user):
 
             login(request, user)
+            return redirect('store_pos')
 
-            next_url = request.GET.get('next') or 'store_pos'
-
-            return redirect(next_url)
-
-        else:
-
-            error = (
-                "Invalid username or password, "
-                "or your staff access is not enabled."
-            )
+        error = (
+            'Invalid email or password, '
+            'or admin access is not enabled.'
+        )
 
     return render(
         request,
-        'orders/staff_login.html',
+        'orders/admin_login.html',
         {'error': error}
     )
 
@@ -497,7 +545,7 @@ def staff_logout(request):
 # STAFF PORTAL: QUICK IN-STORE SALE (POS)
 # ==========================================
 
-@staff_member_required(login_url='staff_login')
+@user_passes_test(is_aleen_admin, login_url='staff_login')
 def store_pos(request):
 
     products = Product.objects.select_related(
@@ -709,9 +757,27 @@ def store_pos(request):
         Order.objects.filter(
             order_type='STORE_POS'
         )
-        .prefetch_related('items__product')
+    .prefetch_related('items__product')
         .order_by('-created_at')[:10]
     )
+
+    # ADVANCE PAYMENT HISTORY
+
+    from .models import AdvancePayment
+
+    recent_advances = (
+        AdvancePayment.objects
+        .select_related('recorded_by')
+        .order_by('-created_at', '-pk')[:50]
+    )
+
+    total_advance_received = (
+        AdvancePayment.objects.aggregate(
+            total=Sum('amount')
+        )['total'] or Decimal('0.00')
+    )
+
+    advance_count = AdvancePayment.objects.count()
 
     return render(
         request,
@@ -719,23 +785,27 @@ def store_pos(request):
         {
             'products': products,
             'recent_pos_orders': recent_pos_orders,
+            'recent_advances': recent_advances,
+            'total_advance_received': total_advance_received,
+            'advance_count': advance_count,
         }
     )
 
 
 # ==========================================
-# STAFF & ADMIN: SALES DASHBOARD
-# DAILY / WEEKLY / MONTHLY / YEARLY
+# ADMIN: SALES & PROFIT DASHBOARD
+# INCLUDING BUSINESS EXPENSES
 # ==========================================
 
-@staff_member_required(login_url='staff_login')
+@never_cache
+@user_passes_test(is_aleen_admin, login_url='staff_login')
 def sales_dashboard(request):
 
     now = timezone.localtime(timezone.now())
+    today = now.date()
+    zero = Decimal('0.00')
 
-    active_range = request.GET.get(
-        'range', 'month'
-    )
+    active_range = request.GET.get('range', 'month')
 
     try:
 
@@ -743,13 +813,15 @@ def sales_dashboard(request):
             request.GET.get('year', now.year)
         )
 
+        if not 1 <= selected_year <= 9999:
+            selected_year = now.year
+
     except ValueError:
 
         selected_year = now.year
 
     selected_month = request.GET.get(
-        'month',
-        str(now.month)
+        'month', str(now.month)
     )
 
     selected_month_int = now.month
@@ -768,23 +840,32 @@ def sales_dashboard(request):
 
             pass
 
+        selected_month = str(selected_month_int)
+
+    # ======================================
+    # AVAILABLE YEARS
+    # ======================================
+
     existing_years = list(
-        Order.objects.dates(
-            'created_at',
-            'year'
-        ).values_list(
-            'created_at__year',
-            flat=True
-        )
+        Order.objects.order_by()
+        .values_list('created_at__year', flat=True)
+        .distinct()
+    )
+
+    expense_years = list(
+        BusinessExpense.objects.order_by()
+        .values_list('expense_date__year', flat=True)
+        .distinct()
     )
 
     available_years = sorted(
-        set(existing_years + [now.year]),
+        set(existing_years + expense_years + [now.year]),
         reverse=True
     )
 
-    # Pending and cancelled orders are excluded.
-    # Emergency requests must be approved.
+    # ======================================
+    # VALID ORDERS & EXPENSES
+    # ======================================
 
     base_orders = (
         Order.objects.exclude(
@@ -794,88 +875,89 @@ def sales_dashboard(request):
             ~Q(delivery_type='EMERGENCY')
             | Q(emergency_status='APPROVED')
         )
+        .filter(created_at__date__lte=today)
     )
 
+    base_expenses = BusinessExpense.objects.filter(
+        expense_date__lte=today
+    )
+
+    # ======================================
     # TODAY
+    # ======================================
 
     if active_range == 'today':
 
-        start_today = now.replace(
-            hour=0,
-            minute=0,
-            second=0,
-            microsecond=0
-        )
-
-        period_orders = base_orders.filter(
-            created_at__gte=start_today
-        )
+        start_date = today
+        end_date = today
 
         period_label = (
-            f"Today ({now.strftime('%d %b %Y')})"
+            f"Today ({today.strftime('%d %b %Y')})"
         )
 
         selected_year = now.year
         selected_month = str(now.month)
 
-    # THIS WEEK
+    # ======================================
+    # THIS WEEK — LAST SEVEN DAYS
+    # ======================================
 
     elif active_range == 'week':
 
-        start_week = (
-            now - timedelta(days=6)
-        ).replace(
-            hour=0,
-            minute=0,
-            second=0,
-            microsecond=0
-        )
-
-        period_orders = base_orders.filter(
-            created_at__gte=start_week
-        )
+        start_date = today - timedelta(days=6)
+        end_date = today
 
         period_label = (
-            f"This Week ({start_week.strftime('%d %b')} "
-            f"– {now.strftime('%d %b %Y')})"
+            f"This Week ({start_date.strftime('%d %b')} "
+            f"– {today.strftime('%d %b %Y')})"
         )
 
         selected_year = now.year
         selected_month = str(now.month)
 
+    # ======================================
     # FULL YEAR
+    # ======================================
 
     elif active_range == 'year':
 
-        period_orders = base_orders.filter(
-            created_at__year=selected_year
-        )
+        start_date = date(selected_year, 1, 1)
+        end_date = date(selected_year, 12, 31)
 
-        period_label = (
-            f"Full Year {selected_year}"
-        )
+        period_label = f"Full Year {selected_year}"
 
         selected_month = 'all'
 
+    # ======================================
     # CUSTOM PERIOD
+    # ======================================
 
     elif active_range == 'custom':
 
         if selected_month == 'all':
 
-            period_orders = base_orders.filter(
-                created_at__year=selected_year
-            )
+            start_date = date(selected_year, 1, 1)
+            end_date = date(selected_year, 12, 31)
 
-            period_label = (
-                f"Full Year {selected_year}"
-            )
+            period_label = f"Full Year {selected_year}"
 
         else:
 
-            period_orders = base_orders.filter(
-                created_at__year=selected_year,
-                created_at__month=selected_month_int
+            start_date = date(
+                selected_year,
+                selected_month_int,
+                1
+            )
+
+            last_day = calendar.monthrange(
+                selected_year,
+                selected_month_int
+            )[1]
+
+            end_date = date(
+                selected_year,
+                selected_month_int,
+                last_day
             )
 
             period_label = (
@@ -883,16 +965,16 @@ def sales_dashboard(request):
                 f"{selected_year}"
             )
 
+    # ======================================
     # CURRENT MONTH
+    # ======================================
 
     else:
 
         active_range = 'month'
 
-        period_orders = base_orders.filter(
-            created_at__year=now.year,
-            created_at__month=now.month
-        )
+        start_date = today.replace(day=1)
+        end_date = today
 
         period_label = (
             f"{calendar.month_name[now.month]} {now.year}"
@@ -901,9 +983,27 @@ def sales_dashboard(request):
         selected_year = now.year
         selected_month = str(now.month)
 
+    period_orders = base_orders.filter(
+        created_at__date__range=[
+            start_date,
+            end_date
+        ]
+    )
+
+    period_expenses = base_expenses.filter(
+        expense_date__range=[
+            start_date,
+            end_date
+        ]
+    )
+
     period_items = OrderItem.objects.filter(
         order__in=period_orders
     )
+
+    # ======================================
+    # CALCULATION EXPRESSIONS
+    # ======================================
 
     net_order_expr = ExpressionWrapper(
         F('total_amount') - F('shipping_fee'),
@@ -929,25 +1029,29 @@ def sales_dashboard(request):
         )
     )
 
+    # ======================================
     # ONLINE REVENUE
+    # ======================================
 
     online_revenue = period_orders.filter(
         order_type='ONLINE'
     ).aggregate(
         total=Coalesce(
             Sum(net_order_expr),
-            Decimal('0.00')
+            zero
         )
     )['total']
 
-    # STORE REVENUE
+    # ======================================
+    # STORE POS REVENUE
+    # ======================================
 
     store_revenue = period_orders.filter(
         order_type='STORE_POS'
     ).aggregate(
         total=Coalesce(
             Sum(net_order_expr),
-            Decimal('0.00')
+            zero
         )
     )['total']
 
@@ -955,24 +1059,79 @@ def sales_dashboard(request):
         online_revenue + store_revenue
     )
 
+    # ======================================
+    # PRODUCT COST
+    # ======================================
+
     total_cost = period_items.aggregate(
         total=Coalesce(
             Sum(item_cost_expr),
-            Decimal('0.00')
+            zero
         )
     )['total']
 
-    net_profit = total_revenue - total_cost
+    # ======================================
+    # CUSTOMER DELIVERY INCOME
+    # ======================================
+
+    delivery_revenue = period_orders.filter(
+        order_type='ONLINE'
+    ).aggregate(
+        total=Coalesce(
+            Sum('shipping_fee'),
+            zero
+        )
+    )['total']
+
+    total_income = (
+        total_revenue + delivery_revenue
+    )
+
+    # ======================================
+    # BUSINESS EXPENSES
+    # ======================================
+
+    total_business_expenses = period_expenses.aggregate(
+        total=Coalesce(
+            Sum('amount'),
+            zero
+        )
+    )['total']
+
+    # ======================================
+    # GROSS PROFIT & NET PROFIT
+    # ======================================
+
+    gross_profit = (
+        total_revenue - total_cost
+    )
+
+    total_business_cost = (
+        total_cost + total_business_expenses
+    )
+
+    net_profit = (
+        gross_profit
+        + delivery_revenue
+        - total_business_expenses
+    )
+
+    # ======================================
+    # ORDER & ITEM COUNT
+    # ======================================
 
     total_orders_count = period_orders.count()
 
     total_items_sold = period_items.aggregate(
         total=Coalesce(
-            Sum('quantity'), 0
+            Sum('quantity'),
+            0
         )
     )['total']
 
+    # ======================================
     # TOP SELLING PRODUCTS
+    # ======================================
 
     top_products = (
         period_items.annotate(
@@ -1014,11 +1173,13 @@ def sales_dashboard(request):
     for row in top_products:
 
         row['profit'] = (
-            (row['revenue'] or Decimal('0.00'))
-            - (row['cost'] or Decimal('0.00'))
+            (row['revenue'] or zero)
+            - (row['cost'] or zero)
         )
 
-    # YEARLY BREAKDOWN
+    # ======================================
+    # YEARLY FINANCIAL BREAKDOWN
+    # ======================================
 
     year_orders = base_orders.filter(
         created_at__year=selected_year
@@ -1035,7 +1196,12 @@ def sales_dashboard(request):
         .annotate(
             rev=Coalesce(
                 Sum(net_order_expr),
-                Decimal('0.00')
+                zero
+            ),
+
+            delivery=Coalesce(
+                Sum('shipping_fee'),
+                zero
             )
         )
     )
@@ -1051,7 +1217,24 @@ def sales_dashboard(request):
         .annotate(
             cost=Coalesce(
                 Sum(item_cost_expr),
-                Decimal('0.00')
+                zero
+            )
+        )
+    )
+
+    monthly_expense_stats = (
+        base_expenses.filter(
+            expense_date__year=selected_year
+        )
+        .order_by()
+        .annotate(
+            m=ExtractMonth('expense_date')
+        )
+        .values('m')
+        .annotate(
+            expenses=Coalesce(
+                Sum('amount'),
+                zero
             )
         )
     )
@@ -1061,9 +1244,12 @@ def sales_dashboard(request):
         m: {
             'month_num': m,
             'month_name': calendar.month_name[m],
-            'online': Decimal('0.00'),
-            'store': Decimal('0.00'),
-            'cost': Decimal('0.00'),
+
+            'online': zero,
+            'store': zero,
+            'cost': zero,
+            'delivery': zero,
+            'expenses': zero,
         }
 
         for m in range(1, 13)
@@ -1076,6 +1262,7 @@ def sales_dashboard(request):
         if row['order_type'] == 'ONLINE':
 
             month_map[m]['online'] = row['rev']
+            month_map[m]['delivery'] = row['delivery']
 
         else:
 
@@ -1084,6 +1271,10 @@ def sales_dashboard(request):
     for row in monthly_cost_stats:
 
         month_map[row['m']]['cost'] = row['cost']
+
+    for row in monthly_expense_stats:
+
+        month_map[row['m']]['expenses'] = row['expenses']
 
     yearly_breakdown = []
 
@@ -1095,13 +1286,34 @@ def sales_dashboard(request):
             data['online'] + data['store']
         )
 
-        data['profit'] = (
+        data['total_income'] = (
+            data['total'] + data['delivery']
+        )
+
+        data['gross_profit'] = (
             data['total'] - data['cost']
         )
 
+        data['total_business_cost'] = (
+            data['cost'] + data['expenses']
+        )
+
+        data['net_profit'] = (
+            data['gross_profit']
+            + data['delivery']
+            - data['expenses']
+        )
+
+        data['profit'] = data['net_profit']
+
         yearly_breakdown.append(data)
 
+    # ======================================
+    # TEMPLATE CONTEXT
+    # ======================================
+
     context = {
+
         'active_range': active_range,
         'selected_year': selected_year,
         'selected_month': selected_month,
@@ -1113,15 +1325,28 @@ def sales_dashboard(request):
         ],
 
         'period_label': period_label,
+
         'online_revenue': online_revenue,
         'store_revenue': store_revenue,
         'total_revenue': total_revenue,
+
+        'delivery_revenue': delivery_revenue,
+        'total_income': total_income,
+
         'total_cost': total_cost,
+        'gross_profit': gross_profit,
+
+        'total_business_expenses': total_business_expenses,
+        'total_business_cost': total_business_cost,
+
         'net_profit': net_profit,
+
         'total_orders_count': total_orders_count,
         'total_items_sold': total_items_sold,
+
         'top_products': top_products,
         'yearly_breakdown': yearly_breakdown,
+
         'is_admin': request.user.is_superuser,
     }
 
@@ -1204,3 +1429,235 @@ def customize_order(request):
             'ref_id': ref_id,
         }
     )
+
+
+# ==========================================
+# CUSTOMER: SERVICE BOOKING
+# DECORATION & BRIDAL JEWELLERY
+# ==========================================
+
+class ServiceBookingForm(forms.ModelForm):
+
+    class Meta:
+        model = ServiceBooking
+
+        fields = (
+            'customer_name',
+            'phone',
+            'event_date',
+            'event_time',
+            'event_location',
+            'estimated_budget',
+            'special_requirements',
+            'reference_image',
+        )
+
+        widgets = {
+            'event_date': forms.DateInput(
+                attrs={'type': 'date'}
+            ),
+
+            'event_time': forms.TimeInput(
+                attrs={'type': 'time'}
+            ),
+
+            'event_location': forms.Textarea(
+                attrs={'rows': 3}
+            ),
+
+            'special_requirements': forms.Textarea(
+                attrs={'rows': 4}
+            ),
+
+            'reference_image': forms.FileInput(
+                attrs={'accept': 'image/jpeg,image/png,image/webp'}
+            ),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields['event_date'].widget.attrs['min'] = (
+            timezone.localdate().isoformat()
+        )
+
+    def clean(self):
+
+        cleaned_data = super().clean()
+
+        event_date = cleaned_data.get('event_date')
+        event_time = cleaned_data.get('event_time')
+
+        if event_date and event_time:
+
+            event_datetime = datetime.combine(
+                event_date,
+                event_time
+            )
+
+            current_datetime = timezone.localtime().replace(
+                tzinfo=None
+            )
+
+            if event_datetime <= current_datetime:
+                self.add_error(
+                    'event_date',
+                    'Please select a future event date and time.'
+                )
+
+        return cleaned_data
+
+    def clean_reference_image(self):
+
+        image = self.cleaned_data.get('reference_image')
+
+        if image:
+
+            if image.size > 5 * 1024 * 1024:
+                raise forms.ValidationError(
+                    'Image size must not exceed 5 MB.'
+                )
+
+            image_format = getattr(
+                getattr(image, 'image', None),
+                'format',
+                None
+            )
+
+            if image_format not in ('JPEG', 'PNG', 'WEBP'):
+                raise forms.ValidationError(
+                    'Please upload a JPG, PNG or WebP image.'
+                )
+
+        return image
+
+
+@never_cache
+@require_http_methods(['GET', 'POST'])
+def service_booking(request, slug):
+
+    service = get_object_or_404(
+        Product.objects.select_related(
+            'category',
+            'category__parent'
+        ),
+        slug=slug,
+        is_available=True
+    )
+
+    if not service.is_booking_service:
+        raise Http404('Service not found.')
+
+    if request.method == 'POST':
+
+        form = ServiceBookingForm(
+            request.POST,
+            request.FILES
+        )
+
+        if form.is_valid():
+
+            with transaction.atomic():
+
+                service = get_object_or_404(
+                    Product.objects.select_for_update(),
+                    pk=service.pk,
+                    is_available=True
+                )
+
+                if (
+                    not service.is_booking_service
+                    or not service.booking_available
+                ):
+
+                    form.add_error(
+                        None,
+                        'This service is currently unavailable for booking.'
+                    )
+
+                else:
+
+                    booking = form.save(commit=False)
+
+                    booking.service = service
+                    booking.status = 'PENDING'
+                    booking.payment_status = 'UNPAID'
+
+                    booking.save()
+
+                    tracking_token = signing.dumps(
+                        booking.id,
+                        salt='aleen.service-booking.v1'
+                    )
+
+                    tracking_url = reverse(
+                        'service_booking_status',
+                        kwargs={'booking_id': booking.id}
+                    )
+
+                    return redirect(
+                        f"{tracking_url}?"
+                        f"{urlencode({'token': tracking_token})}"
+                    )
+
+    else:
+
+        form = ServiceBookingForm()
+
+    context = {
+        'service': service,
+        'form': form,
+        'booking_available': service.booking_available,
+        'site_settings': SiteSettings.objects.first(),
+    }
+
+    return render(
+        request,
+        'orders/service_booking.html',
+        context
+    )
+
+
+# ==========================================
+# CUSTOMER: SECURE BOOKING STATUS
+# ==========================================
+
+@never_cache
+def service_booking_status(request, booking_id):
+
+    tracking_token = request.GET.get('token', '')
+
+    try:
+
+        signed_booking_id = signing.loads(
+            tracking_token,
+            salt='aleen.service-booking.v1'
+        )
+
+    except signing.BadSignature:
+
+        raise Http404('Booking not found.')
+
+    if str(signed_booking_id) != str(booking_id):
+
+        raise Http404('Booking not found.')
+
+    booking = get_object_or_404(
+        ServiceBooking.objects.select_related('service'),
+        id=booking_id
+    )
+
+    context = {
+        'booking': booking,
+        'site_settings': SiteSettings.objects.first(),
+    }
+
+    response = render(
+        request,
+        'orders/service_booking_status.html',
+        context
+    )
+
+    response['Referrer-Policy'] = 'no-referrer'
+
+    return response

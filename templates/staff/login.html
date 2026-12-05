@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ALEEN — Staff Login</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #F8F5F0;
+            color: #492633;
+        }
+
+        .font-serif-display {
+            font-family: 'Cormorant Garamond', serif;
+        }
+
+        input:not([type="hidden"]) {
+            box-sizing: border-box;
+            width: 100% !important;
+            min-height: 52px !important;
+            padding: 14px 18px !important;
+            border: 1px solid #E3D6BF !important;
+            border-radius: 12px !important;
+            background-color: #FAF7F2 !important;
+            font-size: 14px !important;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        input:not([type="hidden"]):focus {
+            border-color: #80465A !important;
+            box-shadow: 0 0 0 3px rgba(128, 70, 90, 0.08);
+        }
+
+        #password {
+            padding-right: 70px !important;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex items-center justify-center px-5 py-12">
+
+    <div class="w-full max-w-md bg-white border border-[#E3D6BF] rounded-3xl shadow-sm p-8 sm:p-10">
+
+        <!-- HEADER -->
+
+        <div class="text-center mb-8">
+
+            <p class="text-[11px] uppercase tracking-[0.25em] text-[#9F9679] font-semibold">
+                WELCOME TO OUR TEAM
+            </p>
+
+            <h1 class="font-serif-display text-4xl font-semibold text-[#80465A] mt-2">
+                ALEEN Staff
+            </h1>
+
+            <p class="text-xs text-[#492633]/70 mt-3">
+                Sign in to your staff account.
+            </p>
+
+        </div>
+
+        <!-- REGISTRATION SUCCESS -->
+
+        {% if messages %}
+            {% for message in messages %}
+
+                <div class="bg-green-50 border border-green-200 text-green-700 rounded-xl p-4 text-xs leading-relaxed mb-5">
+                    {{ message }}
+                </div>
+
+            {% endfor %}
+        {% endif %}
+
+        <!-- APPLICATION STATUS -->
+
+        {% if application_status == 'PENDING' %}
+
+            <div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-4 mb-5">
+
+                <p class="font-semibold text-sm">
+                    Application Pending
+                </p>
+
+                <p class="text-xs leading-relaxed mt-2">
+                    Your application is currently under review.
+                    Please wait for admin approval.
+                </p>
+
+            </div>
+
+        {% elif application_status == 'REJECTED' %}
+
+            <div class="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 mb-5">
+
+                <p class="font-semibold text-sm">
+                    Application Rejected
+                </p>
+
+                <p class="text-xs leading-relaxed mt-2">
+                    Your staff application has not been accepted.
+                </p>
+
+            </div>
+
+        {% elif error %}
+
+            <div class="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 text-xs mb-5">
+                {{ error }}
+            </div>
+
+        {% endif %}
+
+        <!-- LOGIN FORM -->
+
+        <form method="POST" class="space-y-5">
+
+            {% csrf_token %}
+
+            <!-- EMAIL -->
+
+            <div>
+
+                <label for="email"
+                       class="block text-xs uppercase tracking-wider mb-2">
+                    Email Address
+                </label>
+
+                <input type="email"
+                       id="email"
+                       name="email"
+                       placeholder="Enter staff email"
+                       autocomplete="username"
+                       required>
+
+            </div>
+
+            <!-- PASSWORD -->
+
+            <div>
+
+                <label for="password"
+                       class="block text-xs uppercase tracking-wider mb-2">
+                    Password
+                </label>
+
+                <div class="relative">
+
+                    <input type="password"
+                           id="password"
+                           name="password"
+                           placeholder="Enter password"
+                           autocomplete="current-password"
+                           required>
+
+                    <button type="button"
+                            id="togglePassword"
+                            class="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-[#80465A]">
+                        Show
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- LOGIN BUTTON -->
+
+            <button type="submit"
+                    class="w-full py-3.5 rounded-full bg-[#80465A] hover:bg-[#6B3548] text-white text-xs uppercase tracking-[0.18em] font-semibold transition shadow-sm">
+
+                Sign In to Staff Portal
+
+            </button>
+
+        </form>
+
+        <!-- REGISTRATION LINK -->
+
+        <div class="mt-7 text-center space-y-4">
+
+            <p class="text-xs">
+
+                Don't have a staff account?
+
+                <a href="{% url 'staff_portal_register' %}"
+                   class="text-[#80465A] font-semibold underline">
+
+                    Register as Staff
+
+                </a>
+
+            </p>
+
+            <a href="{% url 'staff_portal_home' %}"
+               class="inline-block text-xs text-[#9F9679] hover:text-[#80465A]">
+
+                ← Back to Staff Portal
+
+            </a>
+
+        </div>
+
+    </div>
+
+    <!-- SHOW / HIDE PASSWORD -->
+
+    <script>
+
+        const password = document.getElementById('password');
+        const toggle = document.getElementById('togglePassword');
+
+        toggle.addEventListener('click', function () {
+
+            const isHidden = password.type === 'password';
+
+            password.type = isHidden ? 'text' : 'password';
+
+            toggle.textContent = isHidden ? 'Hide' : 'Show';
+
+        });
+
+    </script>
+
+</body>
+</html>

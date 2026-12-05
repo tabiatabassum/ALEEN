@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}Aleen Membership{% endblock %}
+
+{% block content %}
+
+<section class="max-w-xl mx-auto px-6 py-20">
+
+    <div class="bg-white/90 border border-[#E3D6BF] rounded-3xl shadow-sm p-8 md:p-12 text-center">
+
+        <div class="w-20 h-20 mx-auto mb-6 rounded-full bg-[#F8F1ED] flex items-center justify-center text-[#933B5B] text-4xl">
+            ♡
+        </div>
+
+        <p class="text-[11px] uppercase tracking-[0.25em] text-[#9F9679] mb-3">
+            Aleen Exclusive Membership
+        </p>
+
+        <h1 class="font-serif-display text-4xl md:text-5xl text-[#933B5B]">
+            Welcome to Aleen
+        </h1>
+
+        <p class="text-sm text-[#2D2427]/70 mt-4 leading-relaxed">
+            Discover exclusive privileges and special member prices
+            on your favourite blooms.
+        </p>
+
+        <div class="mt-10 space-y-4">
+
+            <a href="{% url 'membership_register' %}"
+               class="block w-full py-4 rounded-full bg-[#933B5B] text-white text-sm font-semibold hover:bg-[#B5728A] transition">
+
+                Register for Membership
+
+            </a>
+
+            <a href="{% url 'membership_login' %}"
+               class="block w-full py-4 rounded-full border border-[#933B5B] text-[#933B5B] text-sm font-semibold hover:bg-[#F8F1ED] transition">
+
+                Membership Login
+
+            </a>
+
+        </div>
+
+        <div class="mt-8">
+
+            <a href="/"
+               class="text-xs text-[#933B5B] hover:underline">
+
+                ← Back to Homepage
+
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

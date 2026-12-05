@@ -1,0 +1,687 @@
+{% extends 'orders/staff_base.html' %}
+
+{% block title %}Business Expenses — Aleen Admin Portal{% endblock %}
+
+{% block content %}
+
+<style>
+    .expense-page input,
+    .expense-page select,
+    .expense-page textarea {
+        width: 100%;
+        padding: 13px 16px;
+        border: 1px solid #E3D6BF;
+        border-radius: 12px;
+        background: #FAF7F2;
+        color: #492633;
+        font-size: 13px;
+        outline: none;
+    }
+
+    .expense-page input:focus,
+    .expense-page select:focus,
+    .expense-page textarea:focus {
+        border-color: #80465A;
+        box-shadow: 0 0 0 3px rgba(128,70,90,0.10);
+    }
+
+    .expense-card {
+        background: white;
+        border: 1px solid #E3D6BF;
+        border-radius: 20px;
+        padding: 24px;
+        box-shadow: 0 6px 20px rgba(73,38,51,0.07);
+    }
+
+    .expense-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: #492633;
+        margin-bottom: 8px;
+    }
+
+    .expense-page .errorlist {
+        color: #B83C4B;
+        font-size: 12px;
+        margin-top: 6px;
+    }
+</style>
+
+
+<div class="expense-page max-w-7xl mx-auto px-5 py-10 text-[#492633]">
+
+    <!-- PAGE HEADING -->
+
+    <div class="mb-8">
+
+        <p class="text-xs uppercase tracking-[0.25em] text-[#80465A] font-semibold">
+            ALEEN • Financial Management
+        </p>
+
+        <h1 class="font-serif-display text-4xl sm:text-5xl font-semibold mt-2">
+            Business Expenses
+        </h1>
+
+        <p class="text-sm text-[#79636B] mt-2">
+            Record, manage and monitor your business expenditure.
+        </p>
+
+    </div>
+
+
+    <!-- SUCCESS MESSAGES -->
+
+    {% if messages %}
+        {% for message in messages %}
+
+        <div class="mb-5 p-4 rounded-xl bg-green-50 border border-green-200 text-green-800 text-sm">
+            {{ message }}
+        </div>
+
+        {% endfor %}
+    {% endif %}
+
+
+    <!-- SUMMARY CARDS -->
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
+
+        <div class="expense-card">
+
+            <div class="text-2xl mb-3">◷</div>
+
+            <p class="text-xs text-[#79636B] uppercase tracking-wider">
+                Today's Expenses
+            </p>
+
+            <h2 class="text-3xl font-semibold text-[#80465A] mt-3">
+                ৳{{ today_expenses|floatformat:2 }}
+            </h2>
+
+        </div>
+
+
+        <div class="expense-card">
+
+            <div class="text-2xl mb-3">▤</div>
+
+            <p class="text-xs text-[#79636B] uppercase tracking-wider">
+                Monthly Expenses
+            </p>
+
+            <h2 class="text-3xl font-semibold text-[#80465A] mt-3">
+                ৳{{ monthly_expenses|floatformat:2 }}
+            </h2>
+
+        </div>
+
+
+        <div class="expense-card">
+
+            <div class="text-2xl mb-3">♙</div>
+
+            <p class="text-xs text-[#79636B] uppercase tracking-wider">
+                Monthly Staff Salary
+            </p>
+
+            <h2 class="text-3xl font-semibold text-[#80465A] mt-3">
+                ৳{{ monthly_salary|floatformat:2 }}
+            </h2>
+
+        </div>
+
+
+        <div class="expense-card">
+
+            <div class="text-2xl mb-3">◇</div>
+
+            <p class="text-xs text-[#79636B] uppercase tracking-wider">
+                Monthly Shipping Cost
+            </p>
+
+            <h2 class="text-3xl font-semibold text-[#80465A] mt-3">
+                ৳{{ monthly_shipping|floatformat:2 }}
+            </h2>
+
+        </div>
+
+    </div>
+
+
+    <!-- EXPENSE ENTRY FORM -->
+
+    <div class="expense-card mb-10">
+
+        <h2 class="font-serif-display text-3xl font-semibold mb-2">
+
+            {% if editing_expense %}
+                Edit Expense #{{ editing_expense.id }}
+            {% else %}
+                Record New Expense
+            {% endif %}
+
+        </h2>
+
+        <p class="text-sm text-[#79636B] mb-6">
+            Enter the details of your business expenditure.
+        </p>
+
+
+        <form method="POST">
+
+            {% csrf_token %}
+
+            {{ form.non_field_errors }}
+
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                <div>
+
+                    <label class="expense-label" for="{{ form.category.id_for_label }}">
+                        Expense Category *
+                    </label>
+
+                    {{ form.category }}
+                    {{ form.category.errors }}
+
+                </div>
+
+
+                <div>
+
+                    <label class="expense-label" for="{{ form.title.id_for_label }}">
+                        Expense Title *
+                    </label>
+
+                    {{ form.title }}
+                    {{ form.title.errors }}
+
+                </div>
+
+
+                <div>
+
+                    <label class="expense-label" for="{{ form.amount.id_for_label }}">
+                        Expense Amount (৳) *
+                    </label>
+
+                    {{ form.amount }}
+                    {{ form.amount.errors }}
+
+                </div>
+
+
+                <div>
+
+                    <label class="expense-label" for="{{ form.expense_date.id_for_label }}">
+                        Expense Date *
+                    </label>
+
+                    {{ form.expense_date }}
+                    {{ form.expense_date.errors }}
+
+                </div>
+
+
+                <div class="md:col-span-2">
+
+                    <label class="expense-label" for="{{ form.paid_to.id_for_label }}">
+                        Paid To
+                    </label>
+
+                    {{ form.paid_to }}
+                    {{ form.paid_to.errors }}
+
+                </div>
+
+
+                <div class="md:col-span-2">
+
+                    <label class="expense-label" for="{{ form.description.id_for_label }}">
+                        Expense Description / Notes
+                    </label>
+
+                    {{ form.description }}
+                    {{ form.description.errors }}
+
+                </div>
+
+            </div>
+
+
+            <div class="mt-7 p-4 bg-[#F8EDEF] rounded-xl text-xs leading-relaxed">
+
+                Record additional business expenses only.
+                Do not record product costs again if they are
+                already included in the sales cost calculation.
+
+            </div>
+
+
+            <div class="flex flex-wrap items-center gap-3 mt-6">
+
+                <button type="submit"
+                        class="bg-[#80465A] hover:bg-[#6B3548] text-white rounded-full px-8 py-3 text-sm font-semibold transition">
+
+                    {% if editing_expense %}
+                        Update Expense
+                    {% else %}
+                        + Save Expense
+                    {% endif %}
+
+                </button>
+
+
+                {% if editing_expense %}
+
+                <a href="{% url 'business_expenses' %}"
+                   class="border border-[#E3D6BF] rounded-full px-8 py-3 text-sm">
+
+                    Cancel Edit
+
+                </a>
+
+                {% endif %}
+
+            </div>
+
+        </form>
+
+    </div>
+
+
+    <!-- DATE FILTER -->
+
+    <div class="expense-card mb-8">
+
+        <h2 class="font-serif-display text-3xl font-semibold mb-5">
+            Expense Reports
+        </h2>
+
+
+        <form method="GET"
+              action="{% url 'business_expenses' %}">
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+
+                <div>
+
+                    <label class="expense-label" for="expense-period">
+                        Select Period
+                    </label>
+
+                    <select name="period" id="expense-period">
+
+                        <option value="today"
+                            {% if period == 'today' %}selected{% endif %}>
+                            Today
+                        </option>
+
+                        <option value="week"
+                            {% if period == 'week' %}selected{% endif %}>
+                            This Week
+                        </option>
+
+                        <option value="month"
+                            {% if period == 'month' %}selected{% endif %}>
+                            This Month
+                        </option>
+
+                        <option value="year"
+                            {% if period == 'year' %}selected{% endif %}>
+                            This Year
+                        </option>
+
+                        <option value="custom"
+                            {% if period == 'custom' %}selected{% endif %}>
+                            Custom Date Range
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <div>
+
+                    <label class="expense-label" for="expense-start-date">
+                        Start Date
+                    </label>
+
+                    <input type="date"
+                           id="expense-start-date"
+                           name="start_date"
+                           value="{{ start_date|date:'Y-m-d' }}">
+
+                </div>
+
+
+                <div>
+
+                    <label class="expense-label" for="expense-end-date">
+                        End Date
+                    </label>
+
+                    <input type="date"
+                           id="expense-end-date"
+                           name="end_date"
+                           value="{{ end_date|date:'Y-m-d' }}">
+
+                </div>
+
+
+                <button type="submit"
+                        class="bg-[#80465A] hover:bg-[#6B3548] rounded-xl text-white py-3 px-5 text-sm font-semibold">
+
+                    Apply Filter
+
+                </button>
+
+            </div>
+
+            <p class="text-xs text-[#79636B] mt-3">
+                Start Date and End Date apply when Custom Date Range is selected.
+            </p>
+
+        </form>
+
+
+        {% if filter_error %}
+
+        <p class="mt-4 text-sm text-red-600">
+            {{ filter_error }}
+        </p>
+
+        {% else %}
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+
+            <div class="bg-[#F8EDEF] rounded-2xl p-5">
+
+                <p class="text-xs uppercase tracking-wider">
+                    Total Expenses — Selected Period
+                </p>
+
+                <h3 class="text-3xl font-semibold text-[#80465A] mt-2">
+
+                    ৳{{ total_expenses|floatformat:2 }}
+
+                </h3>
+
+            </div>
+
+
+            <div class="bg-[#FAF7F2] border border-[#E3D6BF] rounded-2xl p-5">
+
+                <p class="text-xs uppercase tracking-wider">
+                    Expense Records
+                </p>
+
+                <h3 class="text-3xl font-semibold mt-2">
+                    {{ expense_count }}
+                </h3>
+
+            </div>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- CATEGORY BREAKDOWN -->
+
+    <div class="expense-card mb-8">
+
+        <h2 class="font-serif-display text-3xl font-semibold mb-6">
+            Category-wise Expenses
+        </h2>
+
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
+            {% for item in category_breakdown %}
+
+            <div class="bg-[#FAF7F2] border border-[#E3D6BF] rounded-xl p-5">
+
+                <p class="text-sm font-medium">
+                    {{ item.category_name }}
+                </p>
+
+                <h3 class="text-2xl font-semibold text-[#80465A] mt-3">
+
+                    ৳{{ item.total|floatformat:2 }}
+
+                </h3>
+
+            </div>
+
+            {% empty %}
+
+            <p class="text-sm text-[#79636B]">
+                No expenses found for this period.
+            </p>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+
+    <!-- EXPENSE HISTORY TABLE -->
+
+    <div class="expense-card">
+
+        <h2 class="font-serif-display text-3xl font-semibold mb-2">
+            Expense History
+        </h2>
+
+        <p class="text-sm text-[#79636B] mb-6">
+
+            {{ start_date|date:"d M Y" }} —
+            {{ end_date|date:"d M Y" }}
+
+        </p>
+
+
+        <div class="overflow-x-auto">
+
+            <table class="w-full text-sm text-left">
+
+                <thead class="bg-[#80465A] text-white">
+
+                    <tr>
+
+                        <th class="px-4 py-4">ID</th>
+
+                        <th class="px-4 py-4">Date</th>
+
+                        <th class="px-4 py-4">Category</th>
+
+                        <th class="px-4 py-4">Expense Details</th>
+
+                        <th class="px-4 py-4">Paid To</th>
+
+                        <th class="px-4 py-4">Amount</th>
+
+                        <th class="px-4 py-4">Actions</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for expense in expenses %}
+
+                    <tr class="border-b border-[#E3D6BF] hover:bg-[#FAF7F2]">
+
+                        <td class="px-4 py-4">
+                            #{{ expense.id }}
+                        </td>
+
+
+                        <td class="px-4 py-4 whitespace-nowrap">
+
+                            {{ expense.expense_date|date:"d M Y" }}
+
+                        </td>
+
+
+                        <td class="px-4 py-4">
+
+                            <span class="bg-[#F8EDEF] text-[#80465A] text-xs px-3 py-1.5 rounded-full">
+
+                                {{ expense.get_category_display }}
+
+                            </span>
+
+                        </td>
+
+
+                        <td class="px-4 py-4">
+
+                            <p class="font-semibold">
+                                {{ expense.title }}
+                            </p>
+
+                            {% if expense.description %}
+
+                            <p class="text-xs text-[#79636B] mt-1">
+
+                                {{ expense.description }}
+
+                            </p>
+
+                            {% endif %}
+
+                            <p class="text-xs text-[#79636B] mt-1">
+
+                                Recorded by:
+                                {{ expense.recorded_by.username|default:"Unknown" }}
+
+                            </p>
+
+                        </td>
+
+
+                        <td class="px-4 py-4">
+
+                            {{ expense.paid_to|default:"—" }}
+
+                        </td>
+
+
+                        <td class="px-4 py-4 font-semibold text-[#80465A] whitespace-nowrap">
+
+                            ৳{{ expense.amount|floatformat:2 }}
+
+                        </td>
+
+
+                        <td class="px-4 py-4">
+
+                            <div class="flex items-center gap-2">
+
+                                <a href="{% url 'edit_business_expense' expense.id %}"
+                                   class="bg-[#F8EDEF] text-[#80465A] px-4 py-2 rounded-lg text-xs font-semibold">
+
+                                    Edit
+
+                                </a>
+
+
+                                <form method="POST"
+                                      action="{% url 'delete_business_expense' expense.id %}"
+                                      onsubmit="return confirm('Are you sure you want to permanently delete this expense?');">
+
+                                    {% csrf_token %}
+
+                                    <button type="submit"
+                                            class="bg-red-50 text-red-600 hover:bg-red-100 px-4 py-2 rounded-lg text-xs font-semibold">
+
+                                        Delete
+
+                                    </button>
+
+                                </form>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+
+                        <td colspan="7"
+                            class="text-center py-12 text-[#79636B]">
+
+                            No expense records found.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <!-- PAGINATION -->
+
+        <div class="flex flex-wrap items-center justify-between gap-4 mt-6">
+
+            <p class="text-xs text-[#79636B]">
+
+                Page {{ expenses.number }} of
+                {{ expenses.paginator.num_pages }}
+
+            </p>
+
+
+            <div class="flex gap-3">
+
+                {% if expenses.has_previous %}
+
+                <a href="?period={{ period }}&amp;start_date={{ start_date|date:'Y-m-d' }}&amp;end_date={{ end_date|date:'Y-m-d' }}&amp;page={{ expenses.previous_page_number }}"
+                   class="border border-[#E3D6BF] px-4 py-2 rounded-lg text-xs">
+
+                    Previous
+
+                </a>
+
+                {% endif %}
+
+
+                {% if expenses.has_next %}
+
+                <a href="?period={{ period }}&amp;start_date={{ start_date|date:'Y-m-d' }}&amp;end_date={{ end_date|date:'Y-m-d' }}&amp;page={{ expenses.next_page_number }}"
+                   class="border border-[#E3D6BF] px-4 py-2 rounded-lg text-xs">
+
+                    Next
+
+                </a>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

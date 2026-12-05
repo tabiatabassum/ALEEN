@@ -1,0 +1,27 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}
+    {{ title }} | Aleen Management
+{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin_custom/admin-theme.css' %}">
+{% endblock %}
+
+{% block branding %}
+    <div id="site-name">
+        <a href="{% url 'admin:index' %}" class="aleen-brand">
+            <img src="{% static 'images/aleen-logo.png' %}"
+                 alt="Aleen Logo"
+                 class="aleen-admin-logo">
+
+            <span class="aleen-brand-name">ALEEN</span>
+
+            <span class="aleen-admin-badge">
+                MANAGEMENT
+            </span>
+        </a>
+    </div>
+{% endblock %}

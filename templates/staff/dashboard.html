@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ALEEN — Staff Portal</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #F8F5F0;
+            color: #492633;
+        }
+
+        .font-serif-display {
+            font-family: 'Cormorant Garamond', serif;
+        }
+
+        input:not([type="hidden"]),
+        select {
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 52px !important;
+            padding: 13px 16px !important;
+            border: 1px solid #E3D6BF !important;
+            border-radius: 12px !important;
+            background-color: #FFFFFF !important;
+            color: #492633 !important;
+            font-size: 14px !important;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        input:not([type="hidden"]):focus,
+        select:focus {
+            border-color: #80465A !important;
+            box-shadow: 0 0 0 3px rgba(128, 70, 90, 0.08);
+        }
+
+        input::placeholder {
+            color: #9CA3AF;
+        }
+
+        label {
+            display: block;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 7px;
+        }
+
+        .sale-row {
+            background: #F8F5F0;
+            border: 1px solid #E3D6BF;
+            border-radius: 18px;
+            padding: 18px;
+        }
+
+        .item-grid {
+            display: grid;
+            grid-template-columns:
+                minmax(0, 2.2fr)
+                minmax(0, 1fr)
+                minmax(0, 1fr)
+                minmax(0, 1fr)
+                minmax(0, 0.8fr);
+            gap: 12px;
+            align-items: end;
+        }
+
+        .customer-field {
+            background-color: #FAF7F2 !important;
+        }
+
+        @media (max-width: 900px) {
+
+            .item-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .product-field {
+                grid-column: 1 / -1;
+            }
+
+        }
+
+        @media (max-width: 480px) {
+
+            .item-grid {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body class="min-h-screen">
+
+    <!-- STAFF HEADER -->
+
+    <header class="bg-white border-b border-[#E3D6BF]">
+
+        <div class="max-w-7xl mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4">
+
+            <div class="flex items-center gap-4">
+
+                <h1 class="font-serif-display text-3xl font-semibold tracking-wider text-[#80465A]">
+                    ALEEN
+                </h1>
+
+                <span class="bg-[#E8DFCE] rounded-full px-4 py-1 text-[10px] uppercase tracking-[0.2em]">
+                    Staff Portal
+                </span>
+
+            </div>
+
+            <div class="flex items-center gap-4">
+
+                <span class="text-xs text-[#65404D]">
+                    {{ application.full_name }}
+                </span>
+
+                <form method="POST"
+                      action="{% url 'staff_portal_logout' %}">
+
+                    {% csrf_token %}
+
+                    <button type="submit"
+                            class="border border-[#80465A] text-[#80465A] hover:bg-[#80465A] hover:text-white rounded-full px-5 py-2.5 text-xs transition">
+
+                        Logout
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </header>
+
+
+    <!-- MAIN CONTENT -->
+
+    <main class="max-w-7xl mx-auto px-5 sm:px-8 py-10">
+
+        <div class="mb-8">
+
+            <p class="text-[11px] uppercase tracking-[0.25em] text-[#9F9679]">
+                Counter Sales Entry
+            </p>
+
+            <h2 class="font-serif-display text-4xl sm:text-5xl font-semibold text-[#2D2427] mt-2">
+                Quick In-Store Sale
+            </h2>
+
+        </div>
+
+
+        <!-- SUCCESS MESSAGE -->
+
+        {% if messages %}
+
+            {% for message in messages %}
+
+                {% if 'staff_sale' in message.tags %}
+
+                    <div class="mb-6 bg-green-50 border border-green-200 text-green-700 rounded-xl px-5 py-4 text-sm">
+
+                        {{ message }}
+
+                    </div>
+
+                {% endif %}
+
+            {% endfor %}
+
+        {% endif %}
+
+
+        <!-- ERROR MESSAGE -->
+
+        {% if error %}
+
+            <div class="mb-6 bg-red-50 border border-red-200 text-red-700 rounded-xl px-5 py-4 text-sm">
+
+                {{ error }}
+
+            </div>
+
+        {% endif %}
+
+
+        <!-- SALE ENTRY FORM -->
+
+        <form method="POST"
+              id="saleForm"
+              class="bg-white border border-[#E3D6BF] rounded-3xl shadow-sm p-5 sm:p-8 lg:p-10">
+
+            {% csrf_token %}
+
+
+            <!-- SOLD ITEMS HEADER -->
+
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#E3D6BF] pb-5 mb-6">
+
+                <h3 class="font-serif-display text-3xl font-semibold text-[#2D2427]">
+                    Sold Items
+                </h3>
+
+                <button type="button"
+                        id="addItemButton"
+                        class="bg-[#E8DFCE] hover:bg-[#DED1B9] text-[#492633] rounded-full px-5 py-2.5 text-xs transition">
+
+                    + Add Another Item
+
+                </button>
+
+            </div>
+
+
+            <!-- ITEM CONTAINER -->
+
+            <div id="soldItemsContainer" class="space-y-4">
+
+
+                <!-- FIRST ITEM ROW -->
+
+                <div class="sale-row">
+
+                    <div class="item-grid">
+
+
+                        <!-- PRODUCT -->
+
+                        <div class="product-field">
+
+                            <label>
+                                Flower / Custom Item *
+                            </label>
+
+                            <select name="product_id[]"
+                                    class="product-select"
+                                    aria-label="Flower or custom item"
+                                    required>
+
+                                <option value="">
+                                    — Select Item —
+                                </option>
+
+                                {% for product in products %}
+
+                                    <option value="{{ product.id }}">
+
+                                        {{ product.name }}
+
+                                    </option>
+
+                                {% endfor %}
+
+
+                                <!-- CUSTOMISED BOUQUET / BAG -->
+
+                                <option value="CUSTOM">
+                                    Customised Bouquet / Bag
+                                </option>
+
+
+                                <!-- OTHER ITEM -->
+
+                                <option value="OTHER">
+                                    Other
+                                </option>
+
+
+                                <!-- ADVANCE PAYMENT -->
+
+                                <option value="ADVANCE">
+                                    Advance
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- COST -->
+
+                        <div>
+
+                            <label>
+                                Cost / Making (৳)
+                            </label>
+
+                            <input type="number"
+                                   name="unit_cost[]"
+                                   class="cost-input"
+                                   aria-label="Cost or making cost"
+                                   min="0"
+                                   step="0.01"
+                                   placeholder="কেনা/খরচ">
+
+                        </div>
+
+
+                        <!-- SELL PRICE -->
+
+                        <div>
+
+                            <label>
+                                Sell Price (৳) *
+                            </label>
+
+                            <input type="number"
+                                   name="unit_price[]"
+                                   class="price-input"
+                                   aria-label="Selling price"
+                                   min="0.01"
+                                   step="0.01"
+                                   placeholder="যেমন: 300"
+                                   required>
+
+                        </div>
+
+
+                        <!-- QUANTITY -->
+
+                        <div>
+
+                            <label>
+                                Qty *
+                            </label>
+
+                            <input type="number"
+                                   name="quantity[]"
+                                   class="quantity-input"
+                                   aria-label="Quantity"
+                                   min="1"
+                                   step="1"
+                                   value="1"
+                                   required>
+
+                        </div>
+
+
+                        <!-- ITEM TOTAL -->
+
+                        <div class="text-right pb-3">
+
+                            <p class="item-total text-lg font-semibold text-[#80465A]">
+                                ৳0.00
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- CUSTOM / OTHER / ADVANCE DETAILS -->
+
+                    <div class="custom-name-section hidden mt-4">
+
+                        <label class="custom-name-label">
+                            Custom Item Name *
+                        </label>
+
+                        <input type="text"
+                               name="custom_name[]"
+                               class="custom-name-input"
+                               aria-label="Custom item name"
+                               placeholder="Enter customised item name">
+
+                    </div>
+
+
+                    <!-- REMOVE ITEM -->
+
+                    <div class="text-right mt-3">
+
+                        <button type="button"
+                                class="remove-item-button hidden text-xs text-red-600 hover:underline">
+
+                            Remove Item
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- COST NOTICE -->
+
+            <p class="text-xs leading-relaxed text-[#9F9679] mt-6 mb-8">
+
+                * রেগুলার ফুলের ক্ষেত্রে Cost খালি রাখলে প্রোডাক্টে আগে থেকে সেভ থাকা কেনা দামটি অটোমেটিক ধরে নেবে।
+
+            </p>
+
+
+            <!-- CUSTOMER INFORMATION -->
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 border-t border-[#E3D6BF] pt-6">
+
+                <div>
+
+                    <label for="customer_name">
+                        Customer Name (Optional)
+                    </label>
+
+                    <input type="text"
+                           id="customer_name"
+                           name="customer_name"
+                           class="customer-field"
+                           placeholder="Walk-in Customer">
+
+                </div>
+
+
+                <div>
+
+                    <label for="phone">
+                        Phone (Optional)
+                    </label>
+
+                    <input type="tel"
+                           id="phone"
+                           name="phone"
+                           class="customer-field"
+                           placeholder="01XXXXXXXXX">
+
+                </div>
+
+
+                <div>
+
+                    <label for="notes">
+                        Payment / Note (Optional)
+                    </label>
+
+                    <input type="text"
+                           id="notes"
+                           name="notes"
+                           class="customer-field"
+                           placeholder="e.g. Cash / bKash">
+
+                </div>
+
+            </div>
+
+
+            <!-- TOTAL BILL -->
+
+            <div class="flex flex-wrap items-center justify-between gap-5 mt-8 pt-6 border-t border-[#E3D6BF]">
+
+                <div>
+
+                    <p class="text-xs uppercase tracking-wider text-[#9F9679]">
+                        Total Bill
+                    </p>
+
+                    <h3 id="grandTotal"
+                        aria-live="polite"
+                        class="font-serif-display text-4xl font-semibold text-[#80465A]">
+
+                        ৳0.00
+
+                    </h3>
+
+                </div>
+
+
+                <!-- SAVE SALE BUTTON -->
+
+                <button type="submit"
+                        id="saveSaleButton"
+                        class="bg-[#80465A] hover:bg-[#6B3548] text-white rounded-full px-10 py-4 text-xs font-semibold uppercase tracking-[0.18em] shadow-md transition">
+
+                    Save Store Sale
+
+                </button>
+
+            </div>
+
+        </form>
+
+
+        <!-- STAFF PERSONAL SALES HISTORY -->
+
+        <div class="mt-12">
+
+            <h2 class="font-serif-display text-3xl font-semibold text-[#2D2427] mb-2">
+                My Recent In-Store Sales
+            </h2>
+
+            <p class="text-xs text-[#9F9679] mb-5">
+                View your last 20 recorded sales.
+            </p>
+
+            <div class="bg-white rounded-2xl border border-[#E3D6BF] overflow-x-auto shadow-sm">
+
+                <table class="w-full text-left text-xs">
+
+                    <thead class="bg-[#E3D6BF]/40 text-[#492633] uppercase tracking-wider text-[10px]">
+
+                        <tr>
+                            <th class="px-5 py-4">Sale #</th>
+                            <th class="px-5 py-4">Date &amp; Time</th>
+                            <th class="px-5 py-4">Items Sold</th>
+                            <th class="px-5 py-4">Customer</th>
+                            <th class="px-5 py-4 text-right">Total</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody class="divide-y divide-[#E3D6BF]/50">
+
+                        {% for order in my_recent_sales %}
+
+                        <tr class="hover:bg-[#FAF7F2] transition">
+
+                            <td class="px-5 py-4 font-semibold text-[#933B5B]">
+                                #{{ order.id }}
+                            </td>
+
+                            <td class="px-5 py-4 whitespace-nowrap">
+
+                                <p>{{ order.created_at|date:"d M Y" }}</p>
+
+                                <p class="mt-1">
+                                    {{ order.created_at|date:"h:i A" }}
+                                </p>
+
+                                <p class="text-[10px] text-[#9F9679] mt-1">
+                                    {{ order.created_at|timesince }} ago
+                                </p>
+
+                            </td>
+
+                            <td class="px-5 py-4">
+
+                                {% for item in order.items.all %}
+
+                                <span class="inline-block bg-[#FAF7F2] border border-[#E3D6BF] px-3 py-1 rounded-full mr-1 mb-1">
+
+                                    {{ item.display_name }} &times; {{ item.quantity }}
+                                    (&#2547;{{ item.unit_price|floatformat:2 }})
+
+                                </span>
+
+                                {% endfor %}
+
+                            </td>
+
+                            <td class="px-5 py-4">
+                                {{ order.customer_name }}
+                            </td>
+
+                            <td class="px-5 py-4 text-right font-semibold whitespace-nowrap">
+                                &#2547;{{ order.total_amount|floatformat:2 }}
+                            </td>
+
+                        </tr>
+
+                        {% empty %}
+
+                        <tr>
+
+                            <td colspan="5" class="px-5 py-12 text-center text-[#9F9679]">
+
+                                You have not recorded any sales yet.
+
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </main>
+
+
+    <!-- JAVASCRIPT -->
+
+    <script>
+
+        const container = document.getElementById(
+            'soldItemsContainer'
+        );
+
+        const addButton = document.getElementById(
+            'addItemButton'
+        );
+
+        const grandTotal = document.getElementById(
+            'grandTotal'
+        );
+
+        const saleForm = document.getElementById(
+            'saleForm'
+        );
+
+        const saveButton = document.getElementById(
+            'saveSaleButton'
+        );
+
+        const rowTemplate = container
+            .querySelector('.sale-row')
+            .cloneNode(true);
+
+
+        // CALCULATE ITEM TOTAL AND GRAND TOTAL
+
+        function calculateTotals() {
+
+            let total = 0;
+
+            container.querySelectorAll(
+                '.sale-row'
+            ).forEach(function (row) {
+
+                const price = Number(
+                    row.querySelector('.price-input').value
+                ) || 0;
+
+                const quantity = Number(
+                    row.querySelector('.quantity-input').value
+                ) || 0;
+
+                const itemTotal = Math.max(0, price)
+                    * Math.max(0, quantity);
+
+                row.querySelector('.item-total').textContent =
+                    '৳' + itemTotal.toFixed(2);
+
+                total += itemTotal;
+
+            });
+
+            grandTotal.textContent =
+                '৳' + total.toFixed(2);
+
+        }
+
+
+        // CUSTOM / OTHER / ADVANCE FIELD
+
+        function updateCustomField(row) {
+
+            const selectedProduct = row.querySelector(
+                '.product-select'
+            ).value;
+
+            const customSection = row.querySelector(
+                '.custom-name-section'
+            );
+
+            const customInput = row.querySelector(
+                '.custom-name-input'
+            );
+
+            const customLabel = row.querySelector(
+                '.custom-name-label'
+            );
+
+            const requiresDetails = [
+                'CUSTOM',
+                'OTHER',
+                'ADVANCE'
+            ].includes(selectedProduct);
+
+            customSection.classList.toggle(
+                'hidden',
+                !requiresDetails
+            );
+
+            customInput.required = requiresDetails;
+
+            // Clear previous details when item type changes.
+
+            if (
+                row.dataset.previousProduct &&
+                row.dataset.previousProduct !== selectedProduct
+            ) {
+                customInput.value = '';
+            }
+
+            row.dataset.previousProduct = selectedProduct;
+
+
+            if (selectedProduct === 'CUSTOM') {
+
+                customLabel.textContent =
+                    'Custom Item Name *';
+
+                customInput.placeholder =
+                    'Enter customised item name';
+
+                customInput.setAttribute(
+                    'aria-label',
+                    'Custom item name'
+                );
+
+            }
+
+            else if (selectedProduct === 'OTHER') {
+
+                customLabel.textContent =
+                    'Item Description *';
+
+                customInput.placeholder =
+                    'Explain what the item is...';
+
+                customInput.setAttribute(
+                    'aria-label',
+                    'Item description'
+                );
+
+            }
+
+            else if (selectedProduct === 'ADVANCE') {
+
+                customLabel.textContent =
+                    'Advance Details *';
+
+                customInput.placeholder =
+                    'Enter advance payment details...';
+
+                customInput.setAttribute(
+                    'aria-label',
+                    'Advance payment details'
+                );
+
+            }
+
+            else {
+
+                customInput.value = '';
+
+            }
+
+        }
+
+
+        // REMOVE BUTTON VISIBILITY
+
+        function updateRemoveButtons() {
+
+            const rows = container.querySelectorAll(
+                '.sale-row'
+            );
+
+            rows.forEach(function (row) {
+
+                row.querySelector(
+                    '.remove-item-button'
+                ).classList.toggle(
+                    'hidden',
+                    rows.length === 1
+                );
+
+            });
+
+            addButton.disabled = rows.length >= 100;
+
+        }
+
+
+        // ADD NEW ITEM
+
+        addButton.addEventListener('click', function () {
+
+            if (
+                container.querySelectorAll('.sale-row').length >= 100
+            ) {
+                return;
+            }
+
+            const newRow = rowTemplate.cloneNode(true);
+
+            newRow.querySelector(
+                '.product-select'
+            ).value = '';
+
+            newRow.querySelector(
+                '.cost-input'
+            ).value = '';
+
+            newRow.querySelector(
+                '.price-input'
+            ).value = '';
+
+            newRow.querySelector(
+                '.quantity-input'
+            ).value = '1';
+
+            newRow.querySelector(
+                '.custom-name-input'
+            ).value = '';
+
+            newRow.querySelector(
+                '.item-total'
+            ).textContent = '৳0.00';
+
+            container.appendChild(newRow);
+
+            updateCustomField(newRow);
+
+            updateRemoveButtons();
+
+            calculateTotals();
+
+        });
+
+
+        // HANDLE ITEM CHANGES
+
+        container.addEventListener('change', function (event) {
+
+            if (
+                event.target.classList.contains('product-select')
+            ) {
+
+                updateCustomField(
+                    event.target.closest('.sale-row')
+                );
+
+            }
+
+            calculateTotals();
+
+        });
+
+
+        // LIVE TOTAL CALCULATION
+
+        container.addEventListener(
+            'input',
+            calculateTotals
+        );
+
+
+        // REMOVE ITEM
+
+        container.addEventListener('click', function (event) {
+
+            if (
+                event.target.classList.contains('remove-item-button')
+            ) {
+
+                const rows = container.querySelectorAll(
+                    '.sale-row'
+                );
+
+                if (rows.length > 1) {
+
+                    event.target.closest('.sale-row').remove();
+
+                    updateRemoveButtons();
+
+                    calculateTotals();
+
+                }
+
+            }
+
+        });
+
+
+        // PREVENT ACCIDENTAL DOUBLE SUBMISSION
+
+        saleForm.addEventListener('submit', function () {
+
+            saveButton.disabled = true;
+
+            saveButton.textContent = 'Saving...';
+
+            saveButton.classList.add(
+                'opacity-60',
+                'cursor-not-allowed'
+            );
+
+        });
+
+
+        window.addEventListener('pageshow', function () {
+
+            saveButton.disabled = false;
+
+            saveButton.textContent = 'Save Store Sale';
+
+            saveButton.classList.remove(
+                'opacity-60',
+                'cursor-not-allowed'
+            );
+
+        });
+
+
+        // INITIALIZE
+
+        container.querySelectorAll(
+            '.sale-row'
+        ).forEach(updateCustomField);
+
+        updateRemoveButtons();
+
+        calculateTotals();
+
+    </script>
+
+</body>
+</html>

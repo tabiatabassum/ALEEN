@@ -1,0 +1,241 @@
+{% extends 'base.html' %}
+
+{% block title %}Booking Status — Aleen{% endblock %}
+
+{% block content %}
+
+<section class="max-w-3xl mx-auto px-6 py-16">
+
+    <div class="bg-white/90 rounded-3xl border border-[#E3D6BF] shadow-sm p-8 md:p-12">
+
+        <!-- Booking Header -->
+        <div class="text-center mb-10">
+
+            <div class="w-16 h-16 mx-auto rounded-full bg-[#F8F1ED] text-[#933B5B] flex items-center justify-center text-3xl mb-5">
+                ✦
+            </div>
+
+            <p class="text-xs uppercase tracking-[0.25em] text-[#9F9679]">
+                Booking #{{ booking.id }}
+            </p>
+
+            <h1 class="font-serif-display text-4xl text-[#933B5B] mt-3">
+                Your Booking Status
+            </h1>
+
+            <p class="text-sm text-[#2D2427]/70 mt-3">
+                Thank you, {{ booking.customer_name }}, for choosing Aleen.
+            </p>
+
+        </div>
+
+
+        <!-- Booking Status -->
+        {% if booking.status == 'PENDING' %}
+
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-center mb-8">
+
+            <h2 class="font-semibold text-amber-800">
+                Booking Request Received
+            </h2>
+
+            <p class="text-sm text-amber-700 mt-2">
+                Our team will contact you to discuss availability,
+                your requirements and final pricing.
+            </p>
+
+        </div>
+
+        {% elif booking.status == 'CONFIRMED' %}
+
+        <div class="bg-green-50 border border-green-200 rounded-2xl p-5 text-center mb-8">
+
+            <h2 class="font-semibold text-green-800">
+                Booking Confirmed
+            </h2>
+
+            <p class="text-sm text-green-700 mt-2">
+                Your service booking has been confirmed.
+                We look forward to making your event beautiful.
+            </p>
+
+        </div>
+
+        {% elif booking.status == 'COMPLETED' %}
+
+        <div class="bg-green-50 border border-green-200 rounded-2xl p-5 text-center mb-8">
+
+            <h2 class="font-semibold text-green-800">
+                Service Completed
+            </h2>
+
+            <p class="text-sm text-green-700 mt-2">
+                Thank you for letting Aleen be part of your special moment.
+            </p>
+
+        </div>
+
+        {% elif booking.status == 'DECLINED' %}
+
+        <div class="bg-red-50 border border-red-200 rounded-2xl p-5 text-center mb-8">
+
+            <h2 class="font-semibold text-red-800">
+                Booking Declined
+            </h2>
+
+            <p class="text-sm text-red-700 mt-2">
+                Unfortunately, we are unable to accommodate
+                this booking request.
+            </p>
+
+        </div>
+
+        {% elif booking.status == 'CANCELLED' %}
+
+        <div class="bg-gray-100 rounded-2xl p-5 text-center mb-8">
+
+            <h2 class="font-semibold text-gray-700">
+                Booking Cancelled
+            </h2>
+
+        </div>
+
+        {% endif %}
+
+
+        <!-- Selected Service -->
+        <div class="flex items-center gap-5 border border-[#E3D6BF] rounded-2xl p-4 mb-8">
+
+            {% if booking.service.image %}
+            <img src="{{ booking.service.image.url }}"
+                 alt="{{ booking.service.name }}"
+                 class="w-24 h-24 object-cover rounded-xl">
+            {% endif %}
+
+            <div>
+
+                <p class="text-xs uppercase tracking-wider text-[#9F9679]">
+                    {{ booking.service.category.name }}
+                </p>
+
+                <h2 class="font-serif-display text-2xl text-[#2D2427] mt-1">
+                    {{ booking.service.name }}
+                </h2>
+
+            </div>
+
+        </div>
+
+
+        <!-- Event Details -->
+        <h2 class="font-serif-display text-2xl text-[#933B5B] mb-5">
+            Event Details
+        </h2>
+
+        <div class="space-y-4 text-sm">
+
+            <div class="flex justify-between gap-4">
+                <span class="text-[#2D2427]/60">Event Date</span>
+                <strong>{{ booking.event_date|date:"d F Y" }}</strong>
+            </div>
+
+            <div class="flex justify-between gap-4">
+                <span class="text-[#2D2427]/60">Event Time</span>
+                <strong>{{ booking.event_time|time:"g:i A" }}</strong>
+            </div>
+
+            <div class="flex justify-between gap-4">
+                <span class="text-[#2D2427]/60">Event Location</span>
+                <strong class="text-right">
+                    {{ booking.event_location }}
+                </strong>
+            </div>
+
+            <div class="flex justify-between gap-4">
+                <span class="text-[#2D2427]/60">Booking Status</span>
+                <strong>{{ booking.get_status_display }}</strong>
+            </div>
+
+        </div>
+
+
+        <!-- Pricing Summary -->
+        <div class="border-t border-[#E3D6BF] mt-8 pt-8">
+
+            <h2 class="font-serif-display text-2xl text-[#933B5B] mb-5">
+                Pricing & Payment
+            </h2>
+
+            <div class="flex justify-between items-center mb-4">
+
+                <span class="text-sm text-[#2D2427]/70">
+                    Final Booking Price
+                </span>
+
+                {% if booking.status == 'CONFIRMED' or booking.status == 'COMPLETED' %}
+
+                    <strong class="text-2xl text-[#933B5B]">
+                        ৳{{ booking.final_price|floatformat:2 }}
+                    </strong>
+
+                {% else %}
+
+                    <span class="text-sm text-[#9F9679]">
+                        Awaiting Confirmation
+                    </span>
+
+                {% endif %}
+
+            </div>
+
+            <div class="flex justify-between text-sm">
+
+                <span class="text-[#2D2427]/70">
+                    Payment Status
+                </span>
+
+                <strong>
+                    {{ booking.get_payment_status_display }}
+                </strong>
+
+            </div>
+
+        </div>
+
+
+        <!-- Tracking Notice -->
+        <div class="bg-[#F8F1ED] rounded-2xl p-5 mt-8 text-center">
+
+            <p class="text-xs text-[#2D2427]/70 leading-relaxed">
+                Save this private page link to check your booking status later.
+                Please do not share it with others.
+            </p>
+
+        </div>
+
+
+        <!-- Navigation Buttons -->
+        <div class="flex flex-wrap justify-center gap-4 mt-8">
+
+            <button type="button"
+                    onclick="window.location.reload()"
+                    class="px-6 py-3 rounded-full border border-[#933B5B] text-[#933B5B] text-xs uppercase tracking-wider hover:bg-[#F8F1ED] transition">
+
+                Refresh Status
+
+            </button>
+
+            <a href="{% url 'shop' %}"
+               class="px-6 py-3 rounded-full bg-[#933B5B] text-white text-xs uppercase tracking-wider hover:bg-[#B5728A] transition">
+
+                Explore Collection
+
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

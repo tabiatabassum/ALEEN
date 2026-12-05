@@ -1,0 +1,563 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+/* ==============================
+   ALEEN PREMIUM ADMIN THEME
+============================== */
+
+:root,
+html[data-theme="light"],
+html[data-theme="dark"],
+html[data-theme="auto"] {
+    color-scheme: light;
+
+    --primary: #80465A;
+    --secondary: #492633;
+    --accent: #E3D6BF;
+
+    --body-bg: #F8F1ED;
+    --body-fg: #492633;
+    --body-quiet-color: #79636B;
+    --body-loud-color: #492633;
+
+    --header-color: #FAF7F2;
+    --header-branding-color: #FAF7F2;
+    --header-bg: #492633;
+    --header-link-color: #FAF7F2;
+
+    --breadcrumbs-fg: #65404D;
+    --breadcrumbs-link-fg: #80465A;
+    --breadcrumbs-bg: #F8EDEF;
+
+    --link-fg: #80465A;
+    --link-hover-color: #492633;
+    --link-selected-fg: #933B5B;
+
+    --hairline-color: #EEE2DC;
+    --border-color: #E3D6BF;
+
+    --darkened-bg: #F4E8E5;
+    --selected-bg: #F8EDEF;
+    --selected-row: #F0D6D1;
+
+    --button-fg: #FFFFFF;
+    --button-bg: #80465A;
+    --button-hover-bg: #6B3548;
+    --default-button-bg: #492633;
+    --default-button-hover-bg: #6B3548;
+
+    --close-button-bg: #79636B;
+    --close-button-hover-bg: #492633;
+
+    --delete-button-bg: #B83C4B;
+    --delete-button-hover-bg: #952B39;
+
+    --object-tools-fg: #FFFFFF;
+    --object-tools-bg: #80465A;
+    --object-tools-hover-bg: #492633;
+
+    --message-success-bg: #E8F4EB;
+    --message-warning-bg: #FFF4D8;
+    --message-error-bg: #FCE1E1;
+}
+
+
+/* GLOBAL DESIGN */
+
+html,
+body {
+    background: #F8F1ED !important;
+    color: #492633 !important;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+#container {
+    background: #F8F1ED;
+}
+
+a:link,
+a:visited {
+    color: #80465A;
+}
+
+a:hover {
+    color: #492633;
+}
+
+
+/* ==============================
+   HEADER & LOGO
+============================== */
+
+#header {
+    background: #492633 !important;
+    color: #FAF7F2 !important;
+    padding: 14px 32px;
+    border-bottom: 1px solid #80465A;
+    box-shadow: 0 4px 15px rgba(73, 38, 51, 0.15);
+}
+
+.aleen-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none !important;
+}
+
+.aleen-admin-logo {
+    width: 48px !important;
+    height: 48px !important;
+    max-width: 48px !important;
+    object-fit: cover;
+    border-radius: 50%;
+    background: #000000;
+    flex-shrink: 0;
+}
+
+.aleen-brand-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #FAF7F2;
+}
+
+.aleen-admin-badge {
+    background: #E3D6BF;
+    color: #492633;
+    padding: 6px 13px;
+    border-radius: 30px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 2px;
+}
+
+#user-tools {
+    color: #FAF7F2 !important;
+    font-size: 11px;
+}
+
+#user-tools a,
+#header a {
+    color: #FAF7F2 !important;
+}
+
+#logout-form button {
+    color: #FAF7F2 !important;
+}
+
+.theme-toggle {
+    display: none !important;
+}
+
+
+/* ==============================
+   MAIN CONTENT
+============================== */
+
+#content {
+    padding: 32px;
+}
+
+#content h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 38px;
+    font-weight: 700;
+    color: #492633;
+    margin-bottom: 25px;
+}
+
+#content h2,
+#content h3 {
+    color: #492633;
+}
+
+
+/* BREADCRUMBS */
+
+div.breadcrumbs {
+    background: #F0D6D1 !important;
+    color: #492633;
+    padding: 14px 32px;
+    border-bottom: 1px solid #E3D6BF;
+}
+
+div.breadcrumbs a {
+    color: #80465A !important;
+}
+
+
+/* ==============================
+   ADMIN DASHBOARD CARDS
+============================== */
+
+.module,
+.inline-group {
+    background: #FFFFFF !important;
+    border: 1px solid #E3D6BF !important;
+    border-radius: 16px;
+    box-shadow: 0 6px 20px rgba(73, 38, 51, 0.07);
+    margin-bottom: 24px;
+}
+
+.module h2,
+.module caption,
+.inline-group h2 {
+    background: #80465A !important;
+    color: #FAF7F2 !important;
+    padding: 14px 18px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    border-radius: 15px 15px 0 0;
+}
+
+.module caption a,
+.module h2 a {
+    color: #FAF7F2 !important;
+}
+
+.dashboard .module table {
+    width: 100%;
+}
+
+.dashboard .module th,
+.dashboard .module td {
+    background: #FFFFFF;
+    padding: 15px 18px;
+    border-bottom: 1px solid #F1E5DF;
+}
+
+.dashboard .module tr:hover th,
+.dashboard .module tr:hover td {
+    background: #F8EDEF;
+}
+
+.dashboard .module th a {
+    color: #492633;
+    font-weight: 600;
+}
+
+
+/* ADD & CHANGE LINKS */
+
+.dashboard a.addlink,
+.dashboard a.changelink {
+    display: inline-block;
+    background-color: #F8EDEF;
+    color: #80465A;
+    padding: 7px 14px 7px 27px;
+    background-position: 10px center;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    transition: 0.2s ease;
+}
+
+.dashboard a.addlink:hover,
+.dashboard a.changelink:hover {
+    background-color: #F0D6D1;
+}
+
+
+/* ==============================
+   RECENT ACTIONS
+============================== */
+
+#content-related {
+    background: transparent !important;
+}
+
+#content-related .module {
+    background: #FFFFFF !important;
+    border: 1px solid #E3D6BF;
+    border-radius: 16px;
+    box-shadow: 0 6px 20px rgba(73, 38, 51, 0.07);
+}
+
+#content-related h2 {
+    background: #80465A !important;
+    color: #FFFFFF !important;
+}
+
+#content-related h3 {
+    color: #492633;
+}
+
+#content-related .actionlist {
+    padding: 10px 20px;
+}
+
+#content-related .actionlist li {
+    margin-bottom: 12px;
+    line-height: 1.7;
+    color: #492633;
+}
+
+
+/* ==============================
+   SIDEBAR
+============================== */
+
+#nav-sidebar {
+    background: #FAF7F2 !important;
+    border-right: 1px solid #E3D6BF;
+}
+
+#nav-sidebar .module {
+    border-radius: 10px;
+    box-shadow: none;
+}
+
+#nav-sidebar .current-app .section {
+    color: #FFFFFF;
+}
+
+#nav-sidebar .current-model {
+    background: #F0D6D1 !important;
+}
+
+#nav-filter {
+    background: #FFFFFF;
+    border: 1px solid #E3D6BF;
+    border-radius: 8px;
+    color: #492633;
+}
+
+
+/* ==============================
+   TABLES
+============================== */
+
+#result_list {
+    background: #FFFFFF;
+}
+
+#result_list thead th {
+    background: #F0D6D1 !important;
+    color: #492633;
+    padding: 12px;
+}
+
+#result_list thead th a {
+    color: #492633;
+}
+
+#result_list tbody tr:nth-child(even) {
+    background: #FCF7F5;
+}
+
+#result_list tbody tr:nth-child(odd) {
+    background: #FFFFFF;
+}
+
+#result_list tbody td,
+#result_list tbody th {
+    padding: 13px 10px;
+    border-bottom: 1px solid #EEE2DC;
+}
+
+#result_list tbody tr:hover {
+    background: #F8EDEF;
+}
+
+
+/* SEARCH & FILTER */
+
+#toolbar,
+#changelist-filter,
+.actions,
+.paginator {
+    background: #FAF7F2 !important;
+    color: #492633;
+}
+
+#changelist-filter {
+    border: 1px solid #E3D6BF;
+    border-radius: 14px;
+}
+
+#changelist-filter h2 {
+    background: #80465A;
+    color: #FFFFFF;
+}
+
+
+/* ==============================
+   INPUT FIELDS
+============================== */
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="url"],
+input[type="tel"],
+input[type="search"],
+textarea,
+select {
+    background: #FFFDFC !important;
+    color: #492633 !important;
+    border: 1px solid #E3D6BF !important;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+    border-color: #80465A !important;
+    box-shadow: 0 0 0 3px rgba(128, 70, 90, 0.12);
+}
+
+label {
+    color: #492633;
+}
+
+.form-row {
+    border-bottom: 1px solid #EEE2DC;
+}
+
+.help,
+.helptext {
+    color: #79636B !important;
+}
+
+
+/* ==============================
+   BUTTONS
+============================== */
+
+.button,
+input[type="submit"],
+input[type="button"],
+.submit-row input,
+.object-tools a {
+    border-radius: 25px;
+    font-weight: 600;
+    padding: 10px 18px;
+    transition: 0.2s ease;
+}
+
+.button:hover,
+input[type="submit"]:hover,
+.object-tools a:hover {
+    box-shadow: 0 5px 14px rgba(73, 38, 51, 0.15);
+}
+
+.submit-row {
+    background: #FAF7F2;
+    border: 1px solid #E3D6BF;
+    border-radius: 12px;
+}
+
+.submit-row .deletelink {
+    background: #B83C4B;
+    color: #FFFFFF;
+    border-radius: 25px;
+}
+
+
+/* ==============================
+   NOTIFICATION MESSAGES
+============================== */
+
+ul.messagelist li {
+    border-radius: 10px;
+    margin-bottom: 8px;
+    color: #492633;
+}
+
+ul.messagelist li.success {
+    background-color: #E8F4EB;
+}
+
+ul.messagelist li.warning {
+    background-color: #FFF4D8;
+}
+
+ul.messagelist li.error {
+    background-color: #FCE1E1;
+}
+
+
+/* ==============================
+   LOGIN PAGE
+============================== */
+
+body.login {
+    background: linear-gradient(
+        135deg,
+        #F8F1ED,
+        #F0D6D1
+    ) !important;
+}
+
+.login #container {
+    background: #FFFFFF !important;
+    border: 1px solid #E3D6BF;
+    border-radius: 24px;
+    box-shadow: 0 20px 50px rgba(73, 38, 51, 0.13);
+    width: 440px;
+    max-width: calc(100% - 30px);
+    overflow: hidden;
+}
+
+.login #header {
+    justify-content: center;
+}
+
+.login .aleen-brand-name {
+    font-size: 27px;
+}
+
+.login .aleen-admin-badge {
+    font-size: 8px;
+    letter-spacing: 1px;
+}
+
+.login #content {
+    padding: 30px;
+}
+
+.login .submit-row {
+    background: transparent;
+    border: none;
+}
+
+.login .submit-row input {
+    width: 100%;
+    padding: 13px;
+}
+
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 767px) {
+
+    #header {
+        padding: 12px 16px;
+    }
+
+    #content {
+        padding: 18px;
+    }
+
+    .aleen-admin-logo {
+        width: 40px !important;
+        height: 40px !important;
+    }
+
+    .aleen-brand-name {
+        font-size: 25px;
+    }
+
+    .aleen-admin-badge {
+        font-size: 8px;
+    }
+
+    #content h1 {
+        font-size: 30px;
+    }
+}

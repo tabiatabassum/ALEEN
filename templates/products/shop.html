@@ -1,4 +1,3 @@
-
 {% extends 'base.html' %}
 
 {% block title %}Shop — Aleen Exotic Floral Atelier{% endblock %}
@@ -42,7 +41,7 @@
     {% endif %}
 
 
-    <!-- Artificial Blooms Subcategories Only -->
+    <!-- Subcategory Navigation -->
     {% if active_category and subcategories %}
     <div class="flex flex-wrap justify-center items-center gap-2.5 mb-12">
 
@@ -87,10 +86,28 @@
                 </div>
                 {% endif %}
 
-                {% if not product.is_in_stock %}
-                <span class="absolute top-3 left-3 bg-[#2D2427]/80 text-white text-[10px] uppercase tracking-widest px-3 py-1 rounded-full">
-                    Sold Out
-                </span>
+
+                <!-- Service or Product Availability -->
+                {% if product.is_booking_service %}
+
+                    {% if product.booking_available %}
+                    <span class="absolute top-3 left-3 bg-green-700/90 text-white text-[10px] uppercase tracking-widest px-3 py-1 rounded-full">
+                        Available for Booking
+                    </span>
+                    {% else %}
+                    <span class="absolute top-3 left-3 bg-[#2D2427]/80 text-white text-[10px] uppercase tracking-widest px-3 py-1 rounded-full">
+                        Currently Unavailable
+                    </span>
+                    {% endif %}
+
+                {% else %}
+
+                    {% if not product.is_in_stock %}
+                    <span class="absolute top-3 left-3 bg-[#2D2427]/80 text-white text-[10px] uppercase tracking-widest px-3 py-1 rounded-full">
+                        Sold Out
+                    </span>
+                    {% endif %}
+
                 {% endif %}
 
             </a>
@@ -119,7 +136,32 @@
                 <div class="mt-auto pt-4 flex items-center justify-between border-t border-[#E3D6BF]/50">
 
                     <div>
-                        {% if product.has_discount %}
+
+                        {% if product.is_booking_service %}
+                        <span class="block text-[10px] uppercase tracking-wider text-[#9F9679] mb-1">
+                            Starting From
+                        </span>
+                        {% endif %}
+
+                        {% if is_member and product.has_membership_discount and not product.is_booking_service %}
+
+    <span class="block text-xs text-[#2D2427]/45 line-through">
+        ৳{{ product.current_price }}
+    </span>
+
+    <span class="block text-base font-semibold text-[#933B5B]">
+        ৳{{ product.member_price }}
+    </span>
+
+    <span class="block text-[10px] font-semibold text-green-700 mt-1">
+        Exclusive Member Price
+    </span>
+
+    <span class="block text-[10px] text-green-700">
+        Save ৳{{ product.member_savings }}
+    </span>
+
+{% elif product.has_discount %}
 
                         <span class="block text-xs text-[#2D2427]/45 line-through leading-tight">
                             ৳{{ product.selling_price }}
@@ -136,26 +178,50 @@
                         </span>
 
                         {% endif %}
+
                     </div>
 
 
-                    <!-- Add to Cart -->
-                    {% if product.is_in_stock %}
+                    <!-- Service Booking or Add to Cart -->
+                    {% if product.is_booking_service %}
 
-                    <button
-                        type="button"
-                        data-product-id="{{ product.id }}"
-                        onclick="addToCart(Number(this.dataset.productId), 1)"
-                        class="px-4 py-2 rounded-full bg-[#933B5B] text-white text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-[#B5728A] transition">
-                        Add to Bag
-                    </button>
+                        {% if product.booking_available %}
+
+                        <a href="{% url 'service_booking' product.slug %}"
+                           class="px-4 py-2 rounded-full bg-[#933B5B] text-white text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-[#B5728A] transition text-center">
+                            Request Booking
+                        </a>
+
+                        {% else %}
+
+                        <button type="button"
+                                disabled
+                                class="px-4 py-2 rounded-full bg-[#E3D6BF]/60 text-[#2D2427]/40 text-[11px] uppercase tracking-[0.14em] cursor-not-allowed">
+                            Unavailable
+                        </button>
+
+                        {% endif %}
 
                     {% else %}
 
-                    <button disabled
-                            class="px-4 py-2 rounded-full bg-[#E3D6BF]/60 text-[#2D2427]/40 text-[11px] uppercase tracking-[0.14em] cursor-not-allowed">
-                        Out of Stock
-                    </button>
+                        {% if product.is_in_stock %}
+
+                        <button
+                            type="button"
+                            data-product-id="{{ product.id }}"
+                            onclick="addToCart(Number(this.dataset.productId), 1)"
+                            class="px-4 py-2 rounded-full bg-[#933B5B] text-white text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-[#B5728A] transition">
+                            Add to Bag
+                        </button>
+
+                        {% else %}
+
+                        <button disabled
+                                class="px-4 py-2 rounded-full bg-[#E3D6BF]/60 text-[#2D2427]/40 text-[11px] uppercase tracking-[0.14em] cursor-not-allowed">
+                            Out of Stock
+                        </button>
+
+                        {% endif %}
 
                     {% endif %}
 

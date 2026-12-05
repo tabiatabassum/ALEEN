@@ -1,4 +1,3 @@
-
 {% extends 'base.html' %}
 
 {% block title %}{{ product.name }} — Aleen Floral Atelier{% endblock %}
@@ -31,7 +30,7 @@
             </div>
 
             <!-- Flower Care Information -->
-            {% if product.flower_care %}
+            {% if product.flower_care and not product.is_booking_service %}
                 <div class="mt-6 bg-[#FBE8E8] border border-[#F2C9CE] rounded-2xl p-5">
 
                     <p class="text-[11px] uppercase tracking-[0.18em] text-[#933B5B] font-semibold mb-3">
@@ -60,13 +59,35 @@
                 </h1>
 
                 <p class="text-xs text-[#9F9679] mt-2">
-                    Price {{ product.pricing_unit_label }}
+                    {% if product.is_booking_service %}
+                        Starting From
+                    {% else %}
+                        Price {{ product.pricing_unit_label }}
+                    {% endif %}
                 </p>
 
                 <!-- Product Price -->
                 <div class="mt-3">
 
-                    {% if product.has_discount %}
+                    {% if is_member and product.has_membership_discount and not product.is_booking_service %}
+
+    <p class="text-base text-[#2D2427]/45 line-through">
+        ৳{{ product.current_price }}
+    </p>
+
+    <p class="text-2xl font-semibold text-[#933B5B]">
+        ৳{{ product.member_price }}
+    </p>
+
+    <p class="text-xs font-semibold text-green-700 mt-2">
+        Exclusive Member Price
+    </p>
+
+    <p class="text-xs text-green-700 mt-1">
+        Save ৳{{ product.member_savings }} per unit
+    </p>
+
+{% elif product.has_discount %}
 
                         <p class="text-base text-[#2D2427]/45 line-through">
                             ৳{{ product.selling_price }}
@@ -120,7 +141,7 @@
             {% endif %}
 
             <!-- Sentimental Description -->
-            {% if product.sentimental_description %}
+            {% if product.sentimental_description and not product.is_booking_service %}
                 <div class="bg-[#E3D6BF]/35 border border-[#E3D6BF] rounded-2xl p-5">
 
                     <p class="text-[11px] uppercase tracking-[0.18em] text-[#933B5B] font-semibold mb-2">
@@ -134,8 +155,79 @@
                 </div>
             {% endif %}
 
-            <!-- Quantity & Add to Cart -->
-            {% if product.is_in_stock %}
+
+            <!-- Service Booking -->
+            {% if product.is_booking_service %}
+
+                <div class="pt-2 space-y-4">
+
+                    {% if product.booking_available %}
+
+                        <div class="flex items-center gap-2 text-sm font-medium text-green-700">
+
+                            <span class="w-2.5 h-2.5 rounded-full bg-green-600"></span>
+
+                            Available for Booking
+
+                        </div>
+
+                        <div class="bg-[#FAF7F2] border border-[#E3D6BF] rounded-2xl p-5">
+
+                            <p class="text-[11px] uppercase tracking-[0.18em] text-[#933B5B] font-semibold mb-2">
+                                Designed for Your Special Moments
+                            </p>
+
+                            <p class="text-sm text-[#2D2427]/75 leading-relaxed">
+                                Share your event date, location and preferred
+                                design with us. Our team will discuss your
+                                requirements and confirm the final pricing
+                                before accepting your booking.
+                            </p>
+
+                        </div>
+
+                        <a href="{% url 'service_booking' product.slug %}"
+                           class="block text-center w-full py-4 rounded-full bg-[#933B5B] text-white text-xs uppercase tracking-[0.2em] font-medium shadow-md hover:bg-[#B5728A] transition">
+
+                            Request Booking
+
+                        </a>
+
+                    {% else %}
+
+                        <div class="flex items-center gap-2 text-sm font-medium text-red-700">
+
+                            <span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>
+
+                            Currently Unavailable
+
+                        </div>
+
+                        <div class="bg-[#E3D6BF]/35 border border-[#E3D6BF] rounded-2xl p-5">
+
+                            <p class="text-sm text-[#2D2427]/75 leading-relaxed">
+                                This service is not accepting booking requests
+                                at the moment. Please explore our other services
+                                or check back later.
+                            </p>
+
+                        </div>
+
+                        <button type="button"
+                                disabled
+                                class="w-full py-4 rounded-full bg-[#E3D6BF]/60 text-[#2D2427]/40 text-xs uppercase tracking-[0.2em] font-medium cursor-not-allowed">
+
+                            Booking Unavailable
+
+                        </button>
+
+                    {% endif %}
+
+                </div>
+
+
+            <!-- Normal Product Quantity & Add to Cart -->
+            {% elif product.is_in_stock %}
 
                 <div class="pt-2 space-y-4">
 
@@ -184,9 +276,9 @@
                         </span>
 
                         <span id="detail-total"
-                              class="text-lg font-semibold text-[#933B5B]">
-                            ৳{{ product.current_price }}
-                        </span>
+      class="text-lg font-semibold text-[#933B5B]">
+    ৳{% if is_member %}{{ product.member_price }}{% else %}{{ product.current_price }}{% endif %}
+</span>
 
                     </div>
 
@@ -211,12 +303,24 @@
 
             {% endif %}
 
-            <!-- Delivery Notes -->
+
+            <!-- Delivery or Booking Notes -->
             <div class="pt-4 border-t border-[#E3D6BF] space-y-2 text-xs text-[#2D2427]/75">
 
-                <p>✦ Complimentary delivery across all sectors of Uttara.</p>
-                <p>✦ No account required — quick guest checkout.</p>
-                <p>✦ Handcrafted fresh before dispatch.</p>
+                {% if product.is_booking_service %}
+
+                    <p>✦ Personalized service for your special occasion.</p>
+                    <p>✦ No account required — quick booking request.</p>
+                    <p>✦ Final pricing depends on your event requirements.</p>
+                    <p>✦ Booking is confirmed after approval by our team.</p>
+
+                {% else %}
+
+                    <p>✦ Complimentary delivery across all sectors of Uttara.</p>
+                    <p>✦ No account required — quick guest checkout.</p>
+                    <p>✦ Handcrafted fresh before dispatch.</p>
+
+                {% endif %}
 
             </div>
 
@@ -259,7 +363,27 @@
 
                         <div class="mt-0.5">
 
-                            {% if item.has_discount %}
+                            {% if item.is_booking_service %}
+                                <p class="text-[10px] text-[#9F9679]">
+                                    Starting From
+                                </p>
+                            {% endif %}
+
+                            {% if is_member and item.has_membership_discount and not item.is_booking_service %}
+
+    <p class="text-[11px] text-[#2D2427]/45 line-through">
+        ৳{{ item.current_price }}
+    </p>
+
+    <p class="text-xs text-[#933B5B] font-semibold">
+        ৳{{ item.member_price }}
+    </p>
+
+    <p class="text-[10px] text-green-700">
+        Exclusive Member Price
+    </p>
+
+{% elif item.has_discount %}
 
                                 <p class="text-[11px] text-[#2D2427]/45 line-through">
                                     ৳{{ item.selling_price }}
@@ -283,9 +407,11 @@
 
                             {% endif %}
 
-                            <p class="text-[10px] text-[#9F9679]">
-                                {{ item.pricing_unit_label }}
-                            </p>
+                            {% if not item.is_booking_service %}
+                                <p class="text-[10px] text-[#9F9679]">
+                                    {{ item.pricing_unit_label }}
+                                </p>
+                            {% endif %}
 
                         </div>
 
@@ -301,10 +427,10 @@
 </section>
 
 <!-- Quantity and Price Calculation -->
-{% if product.is_in_stock %}
+{% if product.is_in_stock and not product.is_booking_service %}
 
 <script>
-    const detailUnitPrice = Number("{{ product.current_price }}");
+    const detailUnitPrice = Number("{% if is_member %}{{ product.member_price }}{% else %}{{ product.current_price }}{% endif %}");
 
     function changeDetailQty(delta) {
 

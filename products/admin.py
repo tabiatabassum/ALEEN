@@ -1,4 +1,3 @@
-
 from django import forms
 from django.contrib import admin
 from django.forms.widgets import CheckboxSelectMultiple
@@ -167,6 +166,7 @@ class ProductAdmin(admin.ModelAdmin):
         'discount_percentage_display',
         'stock_qty',
         'stock_status',
+        'booking_status',
         'is_available',
         'is_hero_featured',
     )
@@ -196,6 +196,7 @@ class ProductAdmin(admin.ModelAdmin):
         'sales_count',
         'created_at',
         'discount_percentage_display',
+        'member_price_display',
     )
 
     fieldsets = (
@@ -231,13 +232,15 @@ class ProductAdmin(admin.ModelAdmin):
             )
         }),
 
-        ('Pricing', {
+                ('Pricing', {
             'fields': (
                 'pricing_type',
                 'cost_price',
                 'selling_price',
                 'discount_price',
                 'discount_percentage_display',
+                'membership_discount',
+                'member_price_display',
             )
         }),
 
@@ -262,6 +265,120 @@ class ProductAdmin(admin.ModelAdmin):
         }),
     )
 
+    # -----------------------------------
+    # SERVICE ADMIN FIELDSETS
+    # -----------------------------------
+
+    service_fieldsets = (
+
+        ('Service Information', {
+            'fields': (
+                'name',
+                'slug',
+                'category',
+                'image',
+                'short_description',
+                'story_description',
+            )
+        }),
+
+        ('Service Pricing', {
+            'fields': (
+                'cost_price',
+                'selling_price',
+                'discount_price',
+                'discount_percentage_display',
+            )
+        }),
+
+        ('Booking & Availability', {
+            'fields': (
+                'booking_available',
+                'is_available',
+            )
+        }),
+
+        ('Homepage Display', {
+            'fields': (
+                'is_hero_featured',
+            )
+        }),
+
+        ('Sales Information', {
+            'fields': (
+                'sales_count',
+                'created_at',
+            )
+        }),
+    )
+
+    def get_fieldsets(self, request, obj=None):
+
+        if obj and obj.is_booking_service:
+            return self.service_fieldsets
+
+        if obj is None:
+            return self.fieldsets + (
+                ('Service Booking Settings', {
+                    'fields': (
+                        'booking_available',
+                    ),
+                    'description': (
+                        'Only applicable to Decoration and '
+                        'Bridal Jewellery services.'
+                    ),
+                }),
+            )
+
+        return super().get_fieldsets(request, obj)
+
+    def get_form(self, request, obj=None, **kwargs):
+
+        form = super().get_form(
+            request, obj, **kwargs
+        )
+
+        if obj and obj.is_booking_service:
+
+            if 'selling_price' in form.base_fields:
+                form.base_fields[
+                    'selling_price'
+                ].label = 'Starting Price'
+
+                form.base_fields[
+                    'selling_price'
+                ].help_text = (
+                    'Starting price for this service.'
+                )
+
+            if 'cost_price' in form.base_fields:
+                form.base_fields[
+                    'cost_price'
+                ].label = 'Estimated Service Cost'
+
+                form.base_fields[
+                    'cost_price'
+                ].help_text = (
+                    'Estimated cost of providing this service.'
+                )
+
+            if 'is_available' in form.base_fields:
+                form.base_fields[
+                    'is_available'
+                ].label = 'Show on Website'
+
+                form.base_fields[
+                    'is_available'
+                ].help_text = (
+                    'Uncheck to hide this service from the website.'
+                )
+
+        return form
+
+    # -----------------------------------
+    # DISCOUNT CALCULATION
+    # -----------------------------------
+
     @admin.display(description='Discount')
     def discount_percentage_display(self, obj):
 
@@ -280,10 +397,59 @@ class ProductAdmin(admin.ModelAdmin):
 
         return '-'
 
+    # -----------------------------------
+    # STOCK STATUS
+    # -----------------------------------
+
     @admin.display(description='Stock Status')
     def stock_status(self, obj):
+
+        if obj.is_booking_service:
+            return 'Not Applicable'
 
         if obj.stock_qty > 0:
             return 'In Stock'
 
         return 'Out of Stock'
+
+    # -----------------------------------
+    # BOOKING STATUS
+    # -----------------------------------
+
+    @admin.display(description='Booking Status')
+    def booking_status(self, obj):
+
+        if not obj.is_booking_service:
+            return '-'
+
+        if not obj.is_available:
+            return format_html(
+                '<span style="color:#777;">{}</span>',
+                'Hidden from Website'
+            )
+
+        if obj.booking_available:
+            return format_html(
+                '<span style="color:#198754; '
+                'font-weight:600;">{}</span>',
+                'Available for Booking'
+            )
+
+        return format_html(
+            '<span style="color:#dc3545; '
+            'font-weight:600;">{}</span>',
+            'Currently Unavailable'
+        )
+    @admin.display(description='Final Member Price')
+    def member_price_display(self, obj):
+
+        if not obj or not obj.pk:
+            return 'Save product to calculate member price.'
+
+        if obj.is_booking_service:
+            return 'Not Applicable'
+
+        return format_html(
+            '<span style="color:#198754; font-weight:600;">{}</span>',
+            f'৳{obj.member_price:.2f}'
+        )

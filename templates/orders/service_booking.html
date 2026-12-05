@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+
+{% block title %}Request Booking — Aleen{% endblock %}
+
+{% block content %}
+
+<style>
+    .service-booking-form input,
+    .service-booking-form textarea,
+    .service-booking-form select {
+        width: 100%;
+        padding: 12px 16px;
+        border: 1px solid #E3D6BF;
+        border-radius: 12px;
+        background: #FAF7F2;
+        color: #2D2427;
+        font-size: 14px;
+        outline: none;
+    }
+
+    .service-booking-form input:focus,
+    .service-booking-form textarea:focus {
+        border-color: #933B5B;
+    }
+
+    .service-booking-form .errorlist {
+        color: #B91C1C;
+        font-size: 12px;
+        margin-top: 6px;
+    }
+</style>
+
+<section class="max-w-6xl mx-auto px-6 py-14">
+
+    <!-- Page Heading -->
+    <div class="text-center mb-12">
+
+        <p class="text-xs uppercase tracking-[0.25em] text-[#9F9679] mb-3">
+            Celebrate Your Special Moments
+        </p>
+
+        <h1 class="font-serif-display text-4xl md:text-5xl text-[#933B5B]">
+            Book Your Service
+        </h1>
+
+        <p class="text-sm text-[#2D2427]/70 mt-3">
+            Let us bring your beautiful vision to life.
+        </p>
+
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+
+        <!-- Selected Service -->
+        <div class="bg-white rounded-3xl overflow-hidden border border-[#E3D6BF]">
+
+            {% if service.image %}
+            <img src="{{ service.image.url }}"
+                 alt="{{ service.name }}"
+                 class="w-full aspect-square object-cover">
+            {% endif %}
+
+            <div class="p-6">
+
+                <p class="text-xs uppercase tracking-widest text-[#9F9679] mb-2">
+                    {{ service.category.name }}
+                </p>
+
+                <h2 class="font-serif-display text-2xl text-[#2D2427]">
+                    {{ service.name }}
+                </h2>
+
+                <p class="text-sm text-[#2D2427]/70 mt-3">
+                    {{ service.short_description }}
+                </p>
+
+                <div class="border-t border-[#E3D6BF] mt-5 pt-5">
+
+                    <p class="text-xs text-[#9F9679] uppercase tracking-wider">
+                        Starting From
+                    </p>
+
+                    {% if service.has_discount %}
+                    <p class="text-sm line-through text-[#2D2427]/50">
+                        ৳{{ service.selling_price }}
+                    </p>
+                    {% endif %}
+
+                    <p class="text-3xl font-semibold text-[#933B5B]">
+                        ৳{{ service.current_price }}
+                    </p>
+
+                    {% if booking_available %}
+                    <p class="text-sm text-green-700 mt-3">
+                        ● Available for Booking
+                    </p>
+                    {% else %}
+                    <p class="text-sm text-red-700 mt-3">
+                        ● Currently Unavailable
+                    </p>
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Booking Form -->
+        <div class="lg:col-span-2 bg-white/90 rounded-3xl border border-[#E3D6BF] p-8">
+
+            {% if booking_available %}
+
+            <h2 class="font-serif-display text-3xl text-[#933B5B] mb-2">
+                Booking Details
+            </h2>
+
+            <p class="text-sm text-[#2D2427]/60 mb-8">
+                Please share your event details with us.
+            </p>
+
+            <form method="POST"
+                  enctype="multipart/form-data"
+                  class="service-booking-form space-y-6">
+
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                <div class="bg-red-50 rounded-xl p-4">
+                    {{ form.non_field_errors }}
+                </div>
+                {% endif %}
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+                    {% for field in form %}
+
+                    <div class="{% if field.name == 'event_location' or field.name == 'special_requirements' or field.name == 'reference_image' %}md:col-span-2{% endif %}">
+
+                        <label for="{{ field.id_for_label }}"
+                               class="block text-sm font-semibold text-[#2D2427] mb-2">
+
+                            {{ field.label }}
+
+                            {% if field.field.required %}
+                            <span class="text-[#933B5B]">*</span>
+                            {% else %}
+                            <span class="text-xs font-normal text-[#9F9679]">
+                                (Optional)
+                            </span>
+                            {% endif %}
+
+                        </label>
+
+                        {{ field }}
+
+                        {% if field.name == 'reference_image' %}
+                        <p class="text-xs text-[#9F9679] mt-2">
+                            JPG, PNG or WebP. Maximum 5 MB.
+                        </p>
+                        {% endif %}
+
+                        {{ field.errors }}
+
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+
+                <!-- Booking Notice -->
+                <div class="bg-[#F8F1ED] rounded-2xl p-5 border border-[#E3D6BF]">
+
+                    <h3 class="text-sm font-semibold text-[#933B5B] mb-2">
+                        Please Note
+                    </h3>
+
+                    <p class="text-xs leading-relaxed text-[#2D2427]/70">
+                        Submitting this request does not confirm your booking.
+                        Our team will contact you to discuss your requirements,
+                        event availability and final pricing before confirmation.
+                    </p>
+
+                </div>
+
+                <button type="submit"
+                        class="w-full py-4 rounded-full bg-[#933B5B] text-white text-sm uppercase tracking-widest font-semibold hover:bg-[#B5728A] transition">
+
+                    Submit Booking Request
+
+                </button>
+
+            </form>
+
+            {% else %}
+
+            <div class="text-center py-16">
+
+                <h2 class="font-serif-display text-3xl text-[#933B5B]">
+                    Currently Unavailable
+                </h2>
+
+                <p class="text-sm text-[#2D2427]/70 mt-4">
+                    This service is not accepting booking requests at the moment.
+                    Please explore our other services.
+                </p>
+
+                <a href="{% url 'shop' %}"
+                   class="inline-block mt-6 px-8 py-3 rounded-full bg-[#933B5B] text-white text-sm">
+
+                    Explore Collection
+
+                </a>
+
+            </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

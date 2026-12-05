@@ -1,4 +1,3 @@
-
 from django.shortcuts import render, get_object_or_404
 from django.db.models import Q
 from .models import Category, Product
@@ -14,6 +13,7 @@ def shop(request):
     active_category = None
     active_parent = None
     subcategories = Category.objects.none()
+    decoration_gallery = Category.objects.none()
 
     products = (
         Product.objects
@@ -42,8 +42,29 @@ def shop(request):
             else:
                 products = products.filter(category=active_category)
 
+    # Decoration Category Gallery
+    if active_parent and active_parent.name.lower() == 'decoration':
+
+        if active_category.id == active_parent.id:
+            decoration_gallery = active_parent.subcategories.all()
+        else:
+            decoration_gallery = Category.objects.filter(
+                id=active_category.id
+            )
+
+        decoration_gallery = decoration_gallery.exclude(
+            image__isnull=True
+        ).exclude(
+            image=''
+        ).order_by('display_order', 'id')
+
     if search_query:
         products = products.filter(
+            Q(name__icontains=search_query) |
+            Q(short_description__icontains=search_query)
+        )
+
+        decoration_gallery = decoration_gallery.filter(
             Q(name__icontains=search_query) |
             Q(short_description__icontains=search_query)
         )
@@ -56,6 +77,7 @@ def shop(request):
         'subcategories': subcategories,
         'products': products,
         'search_query': search_query,
+        'decoration_gallery': decoration_gallery,
     }
 
     return render(request, 'products/shop.html', context)

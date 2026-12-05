@@ -32,8 +32,8 @@ def home(request):
     ).order_by('-created_at')[:5]
 
     categories = Category.objects.filter(
-        parent__isnull=True
-    ).order_by('display_order')[:4]
+    parent__isnull=True
+).order_by('display_order', 'id')
 
     monthly_top_rows = (
         OrderItem.objects.filter(

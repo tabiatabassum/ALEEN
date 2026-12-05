@@ -1,4 +1,4 @@
-
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils.text import slugify
 from django.core.files.base import ContentFile
@@ -40,8 +40,18 @@ class Category(models.Model):
         ordering = ['display_order', 'name']
 
     def save(self, *args, **kwargs):
+        if self._state.adding:
+            last_order = Category.objects.filter(
+                parent_id=self.parent_id
+            ).aggregate(
+                max_order=models.Max('display_order')
+            )['max_order'] or 0
+
+            self.display_order = last_order + 1
+
         if not self.slug:
             self.slug = slugify(self.name)
+
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -133,7 +143,14 @@ class Product(models.Model):
         verbose_name="Discount Price",
         help_text="Discount price না থাকলে খালি রাখুন"
     )
-
+    membership_discount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        validators=[MinValueValidator(Decimal('0.00'))],
+        verbose_name="Membership Discount (৳)",
+        help_text="শুধু অনুমোদিত মেম্বারের জন্য প্রতি ইউনিটে অতিরিক্ত কত টাকা কমবে।"
+    )
     stock_qty = models.PositiveIntegerField(default=0)
 
     short_description = models.TextField(blank=True)
@@ -182,9 +199,40 @@ class Product(models.Model):
 
     is_available = models.BooleanField(default=True)
 
+    # Service Booking Availability
+    booking_available = models.BooleanField(
+        default=True,
+        verbose_name="Available for Booking",
+        help_text="Enable or disable booking for this service."
+    )
+
     sales_count = models.PositiveIntegerField(default=0)
 
     created_at = models.DateTimeField(auto_now_add=True)
+
+    # Identify Decoration and Bridal Jewellery Services
+    @property
+    def is_booking_service(self):
+        category = self.category if self.category_id else None
+        visited = set()
+
+        while category and category.pk not in visited:
+            visited.add(category.pk)
+
+            if category.slug in (
+                'decoration',
+                'bridal-jewellery',
+                'bridal-jewelry',
+            ) or category.name.strip().lower() in (
+                'decoration',
+                'bridal jewellery',
+                'bridal jewelry',
+            ):
+                return True
+
+            category = category.parent
+
+        return False
 
     def process_product_image(self):
         if not self.image:
@@ -309,7 +357,29 @@ class Product(models.Model):
         if self.has_discount:
             return self.discount_price
         return self.selling_price
+    @property
+    def member_price(self):
+        if self.is_booking_service:
+            return self.current_price
 
+        return max(
+            Decimal('0.00'),
+            self.current_price - self.membership_discount
+        )
+
+    @property
+    def member_savings(self):
+        return self.current_price - self.member_price
+
+    @property
+    def has_membership_discount(self):
+        return self.member_savings > 0
+
+    def get_customer_price(self, is_member=False):
+        if is_member:
+            return self.member_price
+
+        return self.current_price
     @property
     def discount_percentage(self):
         if self.has_discount and self.selling_price > 0:

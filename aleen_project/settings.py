@@ -144,3 +144,25 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+# Vercel deployment settings
+if os.environ.get("VERCEL") == "1":
+    DEBUG = False
+    ALLOWED_HOSTS = [
+        host for host in [
+            os.environ.get("VERCEL_URL"),
+            os.environ.get("VERCEL_PROJECT_PRODUCTION_URL"),
+        ] if host
+    ]
+    CSRF_TRUSTED_ORIGINS = [
+        "https://" + host for host in ALLOWED_HOSTS
+    ]
+    DATABASES["default"]["OPTIONS"] = {
+        "sslmode": "require"
+    }
+    DATABASES["default"]["CONN_MAX_AGE"] = 0
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+

@@ -171,3 +171,15 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 if os.environ.get("VERCEL") == "1":
     MEDIA_URL = "https://ghty5avs6lzfhw6v.public.blob.vercel-storage.com/"
 
+
+# Cloud storage for public website media
+if os.environ.get("VERCEL") == "1":
+    STORAGES = {
+        "default": {
+            "BACKEND": "aleen_project.cloud_storage.VercelMediaStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        },
+    }
+

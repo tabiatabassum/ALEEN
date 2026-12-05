@@ -166,3 +166,8 @@ if os.environ.get("VERCEL") == "1":
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+
+# Public media on Vercel
+if os.environ.get("VERCEL") == "1":
+    MEDIA_URL = "https://ghty5avs6lzfhw6v.public.blob.vercel-storage.com/"
+
